@@ -1,0 +1,12 @@
+<div class="hw-item{% if h.done %} done{% endif %}" data-hw="{{ h.id }}" data-done="{{ 1 if h.done else 0 }}" data-test="{{ 1 if h.is_test else 0 }}">
+  <button class="hw-check{% if h.done %} on{% endif %}" data-id="{{ h.id }}" aria-label="Marquer comme fait"></button>
+  <div class="hw-body">
+    <div class="hw-top">
+      {% if show_subject %}<span class="dot" style="background:{{ h.color }}"></span><b>{{ h.label }}</b>{% endif %}
+      {% if show_date %}<span class="pill">{{ h.date|frdate }}</span>{% endif %}
+      {% if h.is_test %}<span class="pill pill-test">Contrôle</span>{% endif %}
+    </div>
+    <div class="hw-desc">{{ h.description }}</div>
+    {% for f in h.files %}<a class="small" href="{{ f.url }}" target="_blank" rel="noopener">📎 {{ f.name }}</a> {% endfor %}
+  </div>
+</div>

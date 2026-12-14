@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Connexion Pronote{% endblock %}
+{% block content %}
+<div class="auth-brand"><div class="brand-logo">P+</div><h1>Connecter Pronote</h1><p class="muted">Étape 2/2 · comment te connectes-tu à Pronote ?</p></div>
+<form class="card" method="post" id="pronote-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="method" id="method" value="{{ form.method or 'qrcode' }}">
+  <div class="method-grid">
+    <button type="button" class="method" data-method="qrcode"><b>📱 QR code</b><small>Recommandé, marche avec tous les ENT</small></button>
+    <button type="button" class="method" data-method="ent"><b>🏫 Via mon ENT</b><small>Identifiants de l'ENT</small></button>
+    <button type="button" class="method" data-method="direct"><b>🔑 Identifiants Pronote</b><small>Connexion directe</small></button>
+    <button type="button" class="method" data-method="demo"><b>🧪 Mode démo</b><small>Données fictives pour tester</small></button>
+  </div>
+
+  <div data-panel="qrcode">
+    <ol class="small muted" style="padding-left:18px;margin:16px 0 0">
+      <li>Sur un ordinateur, connecte-toi à Pronote (via ton ENT si besoin).</li>
+      <li>Clique sur l'icône QR code en haut (« Générer un QR code pour l'application mobile »).</li>
+      <li>Choisis un code à 4 chiffres, puis scanne le QR code ici (caméra ou capture d'écran).</li>
+    </ol>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button type="button" class="btn btn-ghost btn-sm" id="qr-cam">📷 Scanner avec la caméra</button>
+      <label class="btn btn-ghost btn-sm" style="margin:0">🖼️ Importer une image<input type="file" accept="image/*" id="qr-file" hidden></label>
+    </div>
+    <video id="qr-video" playsinline hidden></video>
+    <canvas id="qr-canvas" hidden></canvas>
+    <p class="small" id="qr-status" style="margin:10px 0 0"></p>
+    <input type="hidden" name="qr_data" id="qr-data" value="{{ form.qr_data or '' }}">
+    <label>Code à 4 chiffres choisi sur Pronote</label>
+    <input type="text" name="pin" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="1234">
+    <p class="hint">Le QR code n'est valable que quelques minutes : scanne-le juste après l'avoir généré.</p>
+  </div>
+
+  <div data-panel="ent direct">
+    <label>URL Pronote de ton établissement</label>
+    <input type="url" name="url" placeholder="https://0123456a.index-education.net/pronote/eleve.html" value="{{ form.url or '' }}">
+    <p class="hint">L'adresse de la page Pronote « Espace Élèves » (se termine en général par <code>/pronote/eleve.html</code>).</p>
+    <div data-panel="ent">
+      <label>ENT</label>
+      <select name="ent">{% for e in ents %}<option value="{{ e }}" {% if form.ent == e %}selected{% endif %}>{{ e.replace('_', ' ') }}</option>{% endfor %}</select>
+    </div>
+    <label>Identifiant</label><input type="text" name="username" autocomplete="off" value="{{ form.username or '' }}">
+    <label>Mot de passe</label><input type="password" name="password" autocomplete="off">
+  </div>
+
+  <div data-panel="demo"><p class="small muted" style="margin-top:16px">Une élève fictive avec des notes, un emploi du temps, des devoirs et une vie scolaire réalistes. Tu pourras connecter ton vrai Pronote plus tard dans les paramètres.</p></div>
+
+  <button class="btn btn-block" style="margin-top:18px" id="submit-btn">Connecter</button>
+  <p class="hint" style="text-align:center">🔒 Tes identifiants sont chiffrés et ne servent qu'à récupérer tes données Pronote.</p>
+  {% if current_user.pronote_configured %}<p class="small" style="text-align:center"><a href="{{ url_for('main.home') }}">← Annuler</a></p>{% endif %}
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/jsQR.js') }}"></script>
+<script>
+(() => {
+  const methodInput = document.getElementById('method');
+  function select(m) {
+    methodInput.value = m;
+    document.querySelectorAll('.method').forEach((b) => b.classList.toggle('active', b.dataset.method === m));
+    document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = !p.dataset.panel.split(' ').includes(m); });
+  }
+  document.querySelectorAll('.method').forEach((b) => b.addEventListener('click', () => select(b.dataset.method)));
+  select(methodInput.value);
+
+  const status = document.getElementById('qr-status');
+  const canvas = document.getElementById('qr-canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+  function handle(text) {
+    try {
+      const j = JSON.parse(text);
+      if (!j.login || !j.jeton || !j.url) throw new Error();
+      document.getElementById('qr-data').value = text;
+      status.innerHTML = '✅ QR code lu. Saisis maintenant ton code à 4 chiffres.';
+      return true;
+    } catch (e) { status.textContent = "❌ Ce QR code ne vient pas de Pronote."; return false; }
+  }
+  function decodeImage(img) {
+    canvas.width = img.width; canvas.height = img.height; ctx.drawImage(img, 0, 0);
+    const res = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+    return res ? res.data : null;
+  }
+  document.getElementById('qr-file').addEventListener('change', (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = new Image();
+    img.onload = () => { const t = decodeImage(img); t ? handle(t) : (status.textContent = '❌ Aucun QR code trouvé dans cette image.'); };
+    img.src = URL.createObjectURL(f);
+  });
+  document.getElementById('qr-cam').addEventListener('click', async () => {
+    const video = document.getElementById('qr-video');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      video.srcObject = stream; video.hidden = false; await video.play();
+      status.textContent = 'Vise le QR code…';
+      const tick = () => {
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+          canvas.width = video.videoWidth; canvas.height = video.videoHeight; ctx.drawImage(video, 0, 0);
+          const res = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+          if (res && handle(res.data)) { stream.getTracks().forEach((t) => t.stop()); video.hidden = true; return; }
+        }
+        requestAnimationFrame(tick);
+      };
+      tick();
+    } catch (e) { status.textContent = "❌ Caméra inaccessible (autorise-la, ou importe une capture d'écran)."; }
+  });
+  document.getElementById('pronote-form').addEventListener('submit', () => {
+    const b = document.getElementById('submit-btn'); b.disabled = true; b.innerHTML = '<span class="loader"></span> Connexion à Pronote…';
+  });
+})();
+</script>
+{% endblock %}

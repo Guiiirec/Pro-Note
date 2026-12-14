@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Vie scolaire{% endblock %}
+{% block heading %}Vie scolaire{% endblock %}
+{% block content %}
+<div class="grid grid-3" style="margin-bottom:18px">
+  <div class="stat card"><b>{{ absences|length }}</b><span>Absence{{ 's' if absences|length > 1 }} · {{ absences|rejectattr('justified')|list|length }} non justifiée(s)</span></div>
+  <div class="stat card"><b>{{ delays|length }}</b><span>Retard{{ 's' if delays|length > 1 }} · {{ delays|rejectattr('justified')|list|length }} non justifié(s)</span></div>
+  <div class="stat card"><b>{{ punishments|length }}</b><span>Punition{{ 's' if punishments|length > 1 }} / sanction{{ 's' if punishments|length > 1 }}</span></div>
+</div>
+
+<div class="grid grid-2" style="align-items:start">
+  <section class="card">
+    <div class="card-head"><h2>Absences</h2></div>
+    {% for a in absences %}
+    <div class="list-row">
+      <div><b>{{ a.from|frdate }}{% if a.to[:10] != a.from[:10] %} → {{ a.to|frdate }}{% else %} · {{ a.from|hm }}–{{ a.to|hm }}{% endif %}</b>
+        <div class="small muted">{{ a.reasons|join(', ') or 'Motif non précisé' }}{% if a.hours %} · {{ a.hours }}{% endif %}</div></div>
+      <span class="pill {{ 'pill-ok' if a.justified else 'pill-test' }}">{{ 'Justifiée' if a.justified else 'Non justifiée' }}</span>
+    </div>
+    {% else %}<div class="empty">Aucune absence 👏</div>{% endfor %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Retards</h2></div>
+    {% for d in delays %}
+    <div class="list-row">
+      <div><b>{{ d.date|frdate }} · {{ d.date|hm }}</b>
+        <div class="small muted">{{ d.minutes }} min{% if d.justification %} · {{ d.justification }}{% endif %}{% if d.reasons %} · {{ d.reasons|join(', ') }}{% endif %}</div></div>
+      <span class="pill {{ 'pill-ok' if d.justified else 'pill-test' }}">{{ 'Justifié' if d.justified else 'Non justifié' }}</span>
+    </div>
+    {% else %}<div class="empty">Aucun retard 👏</div>{% endfor %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Punitions & sanctions</h2></div>
+    {% for p in punishments %}
+    <div class="list-row" style="align-items:flex-start">
+      <div><b>{{ p.nature }}</b> <span class="muted small">· {{ p.date|frdate }}</span>
+        <div class="small">{{ p.reasons|join(', ') }}</div>
+        {% if p.homework %}<div class="small muted">Travail : {{ p.homework }}</div>{% endif %}
+        <div class="tiny muted">Donnée par {{ p.giver }}{% if p.duration %} · durée {{ p.duration }}{% endif %}</div></div>
+      {% if p.exclusion %}<span class="pill pill-test">Exclusion</span>{% endif %}
+    </div>
+    {% else %}<div class="empty">Aucune punition 👏</div>{% endfor %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Menu de la cantine</h2></div>
+    <div class="grid" style="gap:10px">
+      {% for m in menus %}
+      <div class="menu-day{% if m.date == today %} today{% endif %}">
+        <b>{{ m.date|frdate }}</b>{% if m.date == today %} <span class="pill pill-soft">Aujourd'hui</span>{% endif %}
+        <ul>
+          {% for key, lbl in [('starter','Entrée'),('main','Plat'),('side','Accompagnement'),('cheese','Fromage'),('dessert','Dessert'),('other','Autre')] %}
+            {% if m[key] %}<li><span class="muted">{{ lbl }} :</span> {{ m[key]|join(', ') }}</li>{% endif %}
+          {% endfor %}
+        </ul>
+      </div>
+      {% else %}<div class="empty">Menu non publié sur Pronote.</div>{% endfor %}
+    </div>
+  </section>
+
+  <section class="card span-2">
+    <div class="card-head"><h2>Informations</h2></div>
+    {% for i in infos %}
+    <div class="info-item{% if not i.read %} unread{% endif %}" data-info="{{ loop.index0 }}">
+      <h3>{{ i.title or 'Information' }}</h3>
+      <div class="small muted">{{ i.author }}{% if i.date %} · {{ i.date|frdate }}{% endif %}{% if i.category %} · {{ i.category }}{% endif %}</div>
+      <div class="small" style="margin-top:4px">{{ i.content|truncate(220) }}</div>
+    </div>
+    {% else %}<div class="empty">Aucune information.</div>{% endfor %}
+  </section>
+</div>
+<script type="application/json" id="infos-data">{{ infos|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const infos = JSON.parse(document.getElementById('infos-data').textContent);
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-info]'); if (!el) return;
+    const i = infos[+el.dataset.info];
+    PN.openModal(`<h2>${PN.esc(i.title || 'Information')}</h2><p class="small muted">${PN.esc(i.author)}${i.date ? ' · ' + PN.date(i.date) : ''}</p><div style="white-space:pre-line">${PN.esc(i.content)}</div>`);
+  });
+})();
+</script>
+{% endblock %}

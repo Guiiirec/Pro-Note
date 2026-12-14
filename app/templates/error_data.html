@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Données indisponibles{% endblock %}
+{% block heading %}Données indisponibles{% endblock %}
+{% block content %}
+<section class="card">
+  <p>Impossible de récupérer tes données Pronote pour le moment.</p>
+  {% if meta.error %}<div class="alert alert-error">{{ meta.error }}</div>{% endif %}
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <a class="btn" href="{{ request.path }}">Réessayer</a>
+    <a class="btn btn-ghost" href="{{ url_for('auth.pronote_setup') }}">Modifier la connexion Pronote</a>
+  </div>
+</section>
+{% endblock %}

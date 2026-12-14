@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Paramètres{% endblock %}
+{% block heading %}Paramètres{% endblock %}
+{% block content %}
+<div class="grid grid-2" style="align-items:start">
+  <form class="card" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>Mon compte</h2>
+    <label>Prénom ou pseudo</label><input type="text" name="name" value="{{ current_user.display_name }}" maxlength="80">
+    <label>🎯 Objectif de moyenne générale</label><input type="number" name="target" min="0" max="20" step="0.5" value="{{ current_user.target_average }}">
+    <label>Zone de vacances (si Pronote ne fournit pas le calendrier)</label>
+    <select name="zone">{% for z in ['Zone A', 'Zone B', 'Zone C', 'Corse'] %}<option {% if current_user.holiday_zone == z %}selected{% endif %}>{{ z }}</option>{% endfor %}</select>
+    <h3 style="margin-top:22px">Changer de mot de passe</h3>
+    <label>Mot de passe actuel</label><input type="password" name="current_password" autocomplete="current-password">
+    <label>Nouveau mot de passe</label><input type="password" name="new_password" minlength="8" autocomplete="new-password">
+    <button class="btn" style="margin-top:18px">Enregistrer</button>
+  </form>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Connexion Pronote</h2>
+      <p class="small muted">Méthode : <b>{{ {'direct': 'Identifiants Pronote', 'ent': 'ENT (' ~ (current_user.pronote_ent or '') ~ ')', 'qrcode': 'QR code', 'demo': 'Mode démo'}.get(current_user.pronote_method, 'Non configurée') }}</b>
+        {% if current_user.pronote_url and current_user.pronote_method != 'demo' %}<br><span class="tiny">{{ current_user.pronote_url }}</span>{% endif %}</p>
+      <a class="btn btn-ghost" href="{{ url_for('auth.pronote_setup') }}">Modifier la connexion</a>
+    </section>
+    <section class="card">
+      <h2>Accueil</h2>
+      <p class="small muted">Choisis les widgets, leur ordre et la couleur principale avec le bouton ⚙ en haut de l'accueil.</p>
+      <a class="btn btn-ghost" href="{{ url_for('main.home') }}">Aller à l'accueil</a>
+    </section>
+    <form class="card" method="post" action="{{ url_for('auth.delete_account') }}" onsubmit="return confirm('Supprimer définitivement ton compte et toutes tes données ?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2>Supprimer mon compte</h2>
+      <p class="small muted">Efface ton compte, tes identifiants Pronote chiffrés, le cache de tes données, tes notes « À retenir », fiches et quiz. Irréversible.</p>
+      <label>Mot de passe</label><input type="password" name="password" required autocomplete="current-password">
+      <button class="btn btn-danger" style="margin-top:14px">Supprimer définitivement</button>
+    </form>
+    <p class="small muted"><a href="{{ url_for('auth.logout') }}">Se déconnecter</a></p>
+  </div>
+</div>
+{% endblock %}

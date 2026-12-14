@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }}{% endblock %}
+{% block heading %}{{ quiz.title }}{% endblock %}
+{% block subheading %}<p class="muted small" style="margin:4px 0 0"><a href="{{ url_for('revision.index') }}">← Révision</a> · {{ quiz.subject|subject }}{% if quiz.best_score is not none %} · record {{ quiz.best_score }}/{{ questions|length }}{% endif %}</p>{% endblock %}
+{% block content %}
+<section class="card" style="max-width:720px">
+  <div class="progress"><i id="bar" style="width:0"></i></div>
+  <div id="quiz"></div>
+</section>
+<div style="margin-top:14px"><button class="btn btn-sm btn-ghost" id="del-quiz">Supprimer ce quiz</button></div>
+<script type="application/json" id="quiz-data">{{ questions|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const { api, esc } = PN;
+  const qs = JSON.parse(document.getElementById('quiz-data').textContent);
+  let i = 0, score = 0;
+  const box = document.getElementById('quiz');
+  function show() {
+    document.getElementById('bar').style.width = `${i / qs.length * 100}%`;
+    if (i >= qs.length) {
+      api('/revision/api/quiz/{{ quiz.id }}/score', { method: 'POST', body: { score } }).catch(() => {});
+      const pct = score / qs.length;
+      box.innerHTML = `<div style="text-align:center;padding:20px 0"><div style="font-size:52px">${pct >= .8 ? '🏆' : pct >= .5 ? '👍' : '💪'}</div>
+        <h2>${score} / ${qs.length}</h2><p class="muted">${pct >= .8 ? 'Excellent, tu es prêt·e !' : pct >= .5 ? 'Pas mal, encore un petit effort.' : 'Relis ton cours et retente ta chance.'}</p>
+        <button class="btn" onclick="location.reload()">Recommencer</button></div>`;
+      return;
+    }
+    const q = qs[i];
+    box.innerHTML = `<p class="muted small">Question ${i + 1} / ${qs.length}</p><h2 style="margin-bottom:12px">${esc(q.question)}</h2>
+      ${q.choices.map((c, k) => `<button class="quiz-choice" data-k="${k}">${esc(c)}</button>`).join('')}<div id="expl"></div>`;
+  }
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('.quiz-choice');
+    if (b && !b.disabled) {
+      const q = qs[i], k = +b.dataset.k;
+      box.querySelectorAll('.quiz-choice').forEach((x) => { x.disabled = true; if (+x.dataset.k === q.answer) x.classList.add('right'); });
+      if (k === q.answer) score++; else b.classList.add('wrong');
+      document.getElementById('expl').innerHTML = `${q.explanation ? `<div class="alert ${k === q.answer ? 'alert-ok' : 'alert-warn'}" style="margin-top:12px">${esc(q.explanation)}</div>` : ''}<button class="btn" id="next" style="margin-top:8px">Suivant →</button>`;
+      return;
+    }
+    if (e.target.id === 'next') { i++; show(); }
+  });
+  document.getElementById('del-quiz').onclick = async () => {
+    if (!confirm('Supprimer ce quiz ?')) return;
+    await api('/revision/api/quiz/{{ quiz.id }}', { method: 'DELETE' }); location.href = '/revision/';
+  };
+  show();
+})();
+</script>
+{% endblock %}

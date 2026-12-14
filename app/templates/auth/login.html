@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Connexion{% endblock %}
+{% block content %}
+<div class="auth-brand"><div class="brand-logo">P+</div><h1>ProNote<span style="color:var(--accent)">+</span></h1><p class="muted">Ton Pronote, en mieux.</p></div>
+<form class="card" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="email">E-mail</label><input id="email" type="email" name="email" required autofocus autocomplete="email">
+  <label for="password">Mot de passe</label><input id="password" type="password" name="password" required autocomplete="current-password">
+  <label class="check"><input type="checkbox" name="remember" checked> Rester connecté</label>
+  <button class="btn btn-block" style="margin-top:10px">Se connecter</button>
+  <p class="small muted" style="text-align:center;margin:16px 0 0">Pas de compte ? <a href="{{ url_for('auth.register') }}">Créer un compte</a></p>
+</form>
+{% endblock %}

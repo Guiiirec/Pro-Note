@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Planning{% endblock %}
+{% block heading %}Planning{% endblock %}
+{% block subheading %}<p class="muted small" style="margin:4px 0 0">{{ week_label }}</p>{% endblock %}
+{% set PX = 64 %}
+{% macro top(hm) -%}{{ ((hm[:2]|int - h_min) * PX + (hm[3:5]|int) * PX / 60)|round(1) }}{%- endmacro %}
+{% block content %}
+<div class="toolbar">
+  <div class="week-nav">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('main.planning', semaine=prev) }}">← Précédente</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('main.planning') }}">Cette semaine</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('main.planning', semaine=next) }}">Suivante →</a>
+  </div>
+  <div class="legend">
+    <span class="state state-annule">Annulé</span><span class="state state-deplace">Déplacé / modifié</span>
+    <span class="state state-salle">Salle / remplacement</span><span class="state state-controle">Contrôle</span>
+  </div>
+</div>
+{% if out_of_range %}
+<div class="alert alert-warn">Cette semaine n'est pas encore synchronisée (emploi du temps chargé du {{ first|frdate(False) }} au {{ last|frdate(False) }}).</div>
+{% endif %}
+
+<div class="tt" style="--days: {{ days|length }}">
+  <div class="tt-head"></div>
+  {% for d in days %}<div class="tt-head{% if d.is_today %} today{% endif %}">{{ d.label }}<b>{{ d.num }}</b></div>{% endfor %}
+  <div class="tt-hours" style="height: {{ (h_max - h_min) * PX + 10 }}px">
+    {% for h in range(h_min, h_max + 1) %}<span class="tt-hour" style="top: {{ (h - h_min) * PX + 4 }}px">{{ h }}h</span>{% endfor %}
+  </div>
+  {% for d in days %}
+  <div class="tt-col" style="height: {{ (h_max - h_min) * PX + 10 }}px" {% if d.is_today %}data-today data-hmin="{{ h_min }}" data-px="{{ PX }}"{% endif %}>
+    {% for h in range(h_min, h_max + 1) %}<div class="tt-line" style="top: {{ (h - h_min) * PX + 4 }}px"></div>{% endfor %}
+    {% for l in d.lessons %}
+    {% set t = top(l.hstart)|float %}{% set b = top(l.hend)|float %}
+    <div class="lesson{% if l.state %} st-{{ l.state }}{% endif %}" data-lesson="{{ l.id }}"
+         style="--subj: {{ l.color }}; top: {{ t + 5 }}px; height: {{ [b - t - 3, 26]|max }}px">
+      <b>{{ l.label }}</b>
+      <div class="ls-meta">{{ l.hstart }}–{{ l.hend }}{% if l.room %} · {{ l.room }}{% endif %}</div>
+      {% if (b - t) > 70 %}<div class="ls-meta">{{ l.teacher }}</div>{% endif %}
+      {% if l.state_label %}<span class="state state-{{ l.state }}">{{ l.state_label }}</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="tt-days-mobile">
+  <div class="tabs" id="day-tabs" style="width:100%;justify-content:space-between;margin-bottom:12px">
+    {% for d in days %}<button data-day="{{ loop.index0 }}" class="{{ 'active' if d.is_today or (loop.first and not (days|selectattr('is_today')|list)) }}">{{ d.label[:3] }} {{ d.num }}</button>{% endfor %}
+  </div>
+  {% for d in days %}
+  <section class="card" data-day-panel="{{ loop.index0 }}" {% if not (d.is_today or (loop.first and not (days|selectattr('is_today')|list))) %}hidden{% endif %}>
+    <div class="timeline">
+      {% for l in d.lessons %}
+      <div class="tl-item{% if l.cancelled %} cancelled{% endif %}" data-lesson="{{ l.id }}" style="--subj: {{ l.color }}">
+        <div class="tl-time">{{ l.hstart }}<small>{{ l.hend }}</small></div><div class="tl-bar"></div>
+        <div><div class="tl-subject">{{ l.label }}</div>
+          <div class="tl-sub">{{ l.room }}{% if l.teacher %} · {{ l.teacher }}{% endif %}{% if l.state_label %} <span class="state state-{{ l.state }}">{{ l.state_label }}</span>{% endif %}</div></div>
+      </div>
+      {% else %}<div class="empty">Pas de cours</div>{% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const col = document.querySelector('[data-today]');
+  function nowLine() {
+    if (!col) return;
+    const n = new Date(), hmin = +col.dataset.hmin, px = +col.dataset.px;
+    const top = (n.getHours() - hmin) * px + n.getMinutes() * px / 60 + 4;
+    let line = col.querySelector('.tt-now');
+    if (top < 0 || top > col.offsetHeight) { line?.remove(); return; }
+    if (!line) { line = document.createElement('div'); line.className = 'tt-now'; col.appendChild(line); }
+    line.style.top = top + 'px';
+  }
+  nowLine(); setInterval(nowLine, 60000);
+  document.getElementById('day-tabs')?.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#day-tabs button').forEach((x) => x.classList.toggle('active', x === b));
+    document.querySelectorAll('[data-day-panel]').forEach((p) => { p.hidden = p.dataset.dayPanel !== b.dataset.day; });
+  });
+})();
+</script>
+{% endblock %}

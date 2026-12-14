@@ -1,0 +1,17 @@
+[Unit]
+Description=ProNote+ (client alternatif Pronote)
+After=network.target
+
+[Service]
+User=pronote
+Group=pronote
+WorkingDirectory=/opt/pronote-plus
+EnvironmentFile=/opt/pronote-plus/.env
+Environment=TZ=Europe/Paris
+# 1 worker (cache des sessions Pronote en mémoire) + threads ; timeout long pour l'IA locale
+ExecStart=/opt/pronote-plus/.venv/bin/gunicorn -w 1 -k gthread --threads 16 --timeout 300 -b 127.0.0.1:8000 wsgi:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ deck.title }}{% endblock %}
+{% block heading %}{{ deck.title }}{% endblock %}
+{% block subheading %}<p class="muted small" style="margin:4px 0 0"><a href="{{ url_for('revision.index') }}">← Révision</a> · {{ deck.subject|subject }} · {{ cards|length }} cartes</p>{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div class="tabs" id="mode"><button class="active" data-m="due">À revoir</button><button data-m="all">Toutes</button></div>
+  <span class="muted small" id="counter"></span>
+</div>
+<section id="study">
+  <div class="flip" id="flip"><div class="flip-inner"><div class="flip-face" id="front"></div><div class="flip-face flip-back" id="back"></div></div></div>
+  <p class="center muted small" style="text-align:center;margin-top:10px">Clique sur la carte pour la retourner</p>
+  <div style="display:flex;gap:10px;justify-content:center;margin-top:8px" id="answer-btns" hidden>
+    <button class="btn btn-danger" data-ok="0">✗ À revoir</button><button class="btn" style="background:var(--great)" data-ok="1">✓ Je savais</button>
+  </div>
+</section>
+<div class="card empty" id="finished" hidden>🎉 Bravo, plus aucune carte à revoir pour aujourd'hui ! <br><br><button class="btn btn-ghost btn-sm" onclick="location.reload()">Recommencer</button></div>
+
+<div class="section-title"><h2>Cartes</h2></div>
+<section class="card">
+  <form id="add-card" class="form-row" style="grid-template-columns: 1fr 1fr auto; align-items:end">
+    <div><label>Recto</label><input type="text" name="front" required></div>
+    <div><label>Verso</label><input type="text" name="back" required></div>
+    <button class="btn">Ajouter</button>
+  </form>
+  <div id="card-list" style="margin-top:12px">
+    {% for c in cards %}
+    <div class="list-row" data-card="{{ c.id }}"><div><b>{{ c.front }}</b><div class="small muted">{{ c.back }}</div></div>
+      <div style="display:flex;gap:8px;align-items:center"><span class="pill">Boîte {{ c.box }}</span><button class="icon-btn" data-del title="Supprimer">🗑</button></div></div>
+    {% endfor %}
+  </div>
+  <div style="margin-top:16px"><button class="btn btn-sm btn-danger" id="del-deck">Supprimer la fiche</button></div>
+</section>
+<script type="application/json" id="cards-data">{{ cards|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const { api, esc, toast } = PN;
+  const all = JSON.parse(document.getElementById('cards-data').textContent);
+  let queue = [], cur = null, mode = 'due';
+  const flip = document.getElementById('flip');
+  function start() {
+    queue = (mode === 'due' ? all.filter((c) => c.due) : [...all]).sort(() => Math.random() - .5);
+    next();
+  }
+  function next() {
+    cur = queue.shift();
+    document.getElementById('counter').textContent = cur ? `${queue.length + 1} carte(s) restante(s)` : '';
+    document.getElementById('study').hidden = !cur;
+    document.getElementById('finished').hidden = !!cur;
+    if (!cur) return;
+    flip.classList.remove('flipped'); document.getElementById('answer-btns').hidden = true;
+    document.getElementById('front').textContent = cur.front;
+    setTimeout(() => { document.getElementById('back').textContent = cur.back; }, 200);
+  }
+  flip.onclick = () => { flip.classList.toggle('flipped'); document.getElementById('answer-btns').hidden = false; };
+  document.getElementById('answer-btns').onclick = async (e) => {
+    const b = e.target.closest('[data-ok]'); if (!b || !cur) return;
+    const ok = b.dataset.ok === '1';
+    try { const r = await api(`/revision/api/cards/${cur.id}/review`, { method: 'POST', body: { correct: ok } }); Object.assign(cur, r); } catch (err) { toast(err.message); }
+    if (!ok && mode === 'all') queue.push(cur);
+    next();
+  };
+  document.getElementById('mode').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#mode button').forEach((x) => x.classList.toggle('active', x === b));
+    mode = b.dataset.m; start();
+  };
+  document.getElementById('add-card').onsubmit = async (e) => {
+    e.preventDefault(); const f = new FormData(e.target);
+    try { await api('/revision/api/decks/{{ deck.id }}/cards', { method: 'POST', body: { front: f.get('front'), back: f.get('back') } }); location.reload(); } catch (err) { toast(err.message); }
+  };
+  document.getElementById('card-list').onclick = async (e) => {
+    const row = e.target.closest('[data-card]'); if (!row || !e.target.closest('[data-del]')) return;
+    await api(`/revision/api/cards/${row.dataset.card}`, { method: 'DELETE' }); row.remove();
+  };
+  document.getElementById('del-deck').onclick = async () => {
+    if (!confirm('Supprimer cette fiche et toutes ses cartes ?')) return;
+    await api('/revision/api/decks/{{ deck.id }}', { method: 'DELETE' }); location.href = '/revision/';
+  };
+  start();
+})();
+</script>
+{% endblock %}

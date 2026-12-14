@@ -1,0 +1,6 @@
+# Import d'un modèle GGUF dans Ollama :
+#   ollama create qwen-local -f deploy/Modelfile
+# Remplace le chemin par celui de ton fichier .gguf
+FROM /opt/models/model.gguf
+PARAMETER num_ctx 8192
+PARAMETER temperature 0.4
