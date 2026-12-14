@@ -1,53 +1,53 @@
 {% extends "base.html" %}
 {% block title %}Connexion Pronote{% endblock %}
 {% block content %}
-<div class="auth-brand"><div class="brand-logo">P+</div><h1>Connecter Pronote</h1><p class="muted">Étape 2/2 · comment te connectes-tu à Pronote ?</p></div>
+<div class="auth-brand"><a class="brand" href="/"><span class="brand-mark">P+</span>ProNote+</a><h1>Connecter Pronote</h1><p>Étape 2 sur 2 · choisir la façon de se connecter</p></div>
 <form class="card" method="post" id="pronote-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="method" id="method" value="{{ form.method or 'qrcode' }}">
-  <div class="method-grid">
-    <button type="button" class="method" data-method="qrcode"><b>📱 QR code</b><small>Recommandé, marche avec tous les ENT</small></button>
-    <button type="button" class="method" data-method="ent"><b>🏫 Via mon ENT</b><small>Identifiants de l'ENT</small></button>
-    <button type="button" class="method" data-method="direct"><b>🔑 Identifiants Pronote</b><small>Connexion directe</small></button>
-    <button type="button" class="method" data-method="demo"><b>🧪 Mode démo</b><small>Données fictives pour tester</small></button>
+  <div class="method-grid" role="radiogroup" aria-label="Méthode de connexion">
+    <button type="button" class="method" data-method="qrcode">{{ icon('qr') }}<span><b>QR code</b><small>Recommandé, compatible avec tous les ENT</small></span></button>
+    <button type="button" class="method" data-method="ent">{{ icon('building') }}<span><b>Via l'ENT</b><small>Identifiants de l'ENT</small></span></button>
+    <button type="button" class="method" data-method="direct">{{ icon('key') }}<span><b>Identifiants Pronote</b><small>Connexion directe</small></span></button>
+    <button type="button" class="method" data-method="demo">{{ icon('flask') }}<span><b>Démo</b><small>Données fictives pour essayer</small></span></button>
   </div>
 
   <div data-panel="qrcode">
-    <ol class="small muted" style="padding-left:18px;margin:16px 0 0">
-      <li>Sur un ordinateur, connecte-toi à Pronote (via ton ENT si besoin).</li>
-      <li>Clique sur l'icône QR code en haut (« Générer un QR code pour l'application mobile »).</li>
-      <li>Choisis un code à 4 chiffres, puis scanne le QR code ici (caméra ou capture d'écran).</li>
+    <ol class="steps">
+      <li>Sur un ordinateur, ouvrir Pronote (via l'ENT si besoin).</li>
+      <li>Cliquer sur l'icône QR code en haut de la page, « Générer un QR code pour l'application mobile ».</li>
+      <li>Choisir un code à 4 chiffres, puis scanner le QR code ici, avec la caméra ou une capture d'écran.</li>
     </ol>
-    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
-      <button type="button" class="btn btn-ghost btn-sm" id="qr-cam">📷 Scanner avec la caméra</button>
-      <label class="btn btn-ghost btn-sm" style="margin:0">🖼️ Importer une image<input type="file" accept="image/*" id="qr-file" hidden></label>
+    <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+      <button type="button" class="btn btn-ghost btn-sm" id="qr-cam">{{ icon('camera', 'ico-sm') }}Scanner avec la caméra</button>
+      <label class="btn btn-ghost btn-sm" style="margin:0;color:var(--text);font-size:13px;cursor:pointer">{{ icon('image', 'ico-sm') }}Importer une image<input type="file" accept="image/*" id="qr-file" hidden></label>
     </div>
     <video id="qr-video" playsinline hidden></video>
     <canvas id="qr-canvas" hidden></canvas>
-    <p class="small" id="qr-status" style="margin:10px 0 0"></p>
+    <p class="small" id="qr-status" role="status" style="margin:12px 0 0"></p>
     <input type="hidden" name="qr_data" id="qr-data" value="{{ form.qr_data or '' }}">
-    <label>Code à 4 chiffres choisi sur Pronote</label>
-    <input type="text" name="pin" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="1234">
-    <p class="hint">Le QR code n'est valable que quelques minutes : scanne-le juste après l'avoir généré.</p>
+    <label for="p-pin">Code à 4 chiffres choisi sur Pronote</label>
+    <input type="text" id="p-pin" name="pin" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="1234">
+    <p class="hint">Le QR code n'est valable que quelques minutes : le scanner juste après l'avoir généré.</p>
   </div>
 
   <div data-panel="ent direct">
-    <label>URL Pronote de ton établissement</label>
-    <input type="url" name="url" placeholder="https://0123456a.index-education.net/pronote/eleve.html" value="{{ form.url or '' }}">
-    <p class="hint">L'adresse de la page Pronote « Espace Élèves » (se termine en général par <code>/pronote/eleve.html</code>).</p>
+    <label for="p-url">Adresse Pronote de l'établissement</label>
+    <input type="url" id="p-url" name="url" inputmode="url" placeholder="https://0123456a.index-education.net/pronote/eleve.html" value="{{ form.url or '' }}">
+    <p class="hint">L'adresse de l'Espace Élèves, qui se termine en général par <code>/pronote/eleve.html</code>.</p>
     <div data-panel="ent">
-      <label>ENT</label>
-      <select name="ent">{% for e in ents %}<option value="{{ e }}" {% if form.ent == e %}selected{% endif %}>{{ e.replace('_', ' ') }}</option>{% endfor %}</select>
+      <label for="p-ent">ENT</label>
+      <select id="p-ent" name="ent">{% for e in ents %}<option value="{{ e }}" {% if form.ent == e %}selected{% endif %}>{{ e.replace('_', ' ') }}</option>{% endfor %}</select>
     </div>
-    <label>Identifiant</label><input type="text" name="username" autocomplete="off" value="{{ form.username or '' }}">
-    <label>Mot de passe</label><input type="password" name="password" autocomplete="off">
+    <label for="p-user">Identifiant</label><input type="text" id="p-user" name="username" autocomplete="off" value="{{ form.username or '' }}">
+    <label for="p-pw">Mot de passe</label><input type="password" id="p-pw" name="password" autocomplete="off">
   </div>
 
-  <div data-panel="demo"><p class="small muted" style="margin-top:16px">Une élève fictive avec des notes, un emploi du temps, des devoirs et une vie scolaire réalistes. Tu pourras connecter ton vrai Pronote plus tard dans les paramètres.</p></div>
+  <div data-panel="demo"><p class="small text-2" style="margin-top:16px">Une élève fictive avec notes, emploi du temps, devoirs et vie scolaire réalistes. Le vrai compte Pronote se connecte plus tard depuis les paramètres.</p></div>
 
-  <button class="btn btn-block" style="margin-top:18px" id="submit-btn">Connecter</button>
-  <p class="hint" style="text-align:center">🔒 Tes identifiants sont chiffrés et ne servent qu'à récupérer tes données Pronote.</p>
-  {% if current_user.pronote_configured %}<p class="small" style="text-align:center"><a href="{{ url_for('main.home') }}">← Annuler</a></p>{% endif %}
+  <button class="btn btn-block" style="margin-top:24px" id="submit-btn">Connecter</button>
+  <p class="hint center">{{ icon('lock', 'ico-sm') }} Identifiants chiffrés, utilisés uniquement pour lire les données Pronote.</p>
+  {% if current_user.pronote_configured %}<p class="small" style="text-align:center"><a href="{{ url_for('main.home') }}">Annuler</a></p>{% endif %}
 </form>
 {% endblock %}
 {% block scripts %}
@@ -57,7 +57,7 @@
   const methodInput = document.getElementById('method');
   function select(m) {
     methodInput.value = m;
-    document.querySelectorAll('.method').forEach((b) => b.classList.toggle('active', b.dataset.method === m));
+    document.querySelectorAll('.method').forEach((b) => { b.classList.toggle('active', b.dataset.method === m); b.setAttribute('aria-checked', b.dataset.method === m); });
     document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = !p.dataset.panel.split(' ').includes(m); });
   }
   document.querySelectorAll('.method').forEach((b) => b.addEventListener('click', () => select(b.dataset.method)));
@@ -70,9 +70,9 @@
       const j = JSON.parse(text);
       if (!j.login || !j.jeton || !j.url) throw new Error();
       document.getElementById('qr-data').value = text;
-      status.innerHTML = '✅ QR code lu. Saisis maintenant ton code à 4 chiffres.';
+      status.textContent = 'QR code lu. Saisir maintenant le code à 4 chiffres.'; status.style.color = 'var(--great)';
       return true;
-    } catch (e) { status.textContent = "❌ Ce QR code ne vient pas de Pronote."; return false; }
+    } catch (e) { status.textContent = "Ce QR code ne vient pas de Pronote."; status.style.color = "var(--bad)"; return false; }
   }
   function decodeImage(img) {
     canvas.width = img.width; canvas.height = img.height; ctx.drawImage(img, 0, 0);
@@ -82,7 +82,7 @@
   document.getElementById('qr-file').addEventListener('change', (e) => {
     const f = e.target.files[0]; if (!f) return;
     const img = new Image();
-    img.onload = () => { const t = decodeImage(img); t ? handle(t) : (status.textContent = '❌ Aucun QR code trouvé dans cette image.'); };
+    img.onload = () => { const t = decodeImage(img); t ? handle(t) : (status.textContent = 'Aucun QR code trouvé dans cette image.', status.style.color = 'var(--bad)'); };
     img.src = URL.createObjectURL(f);
   });
   document.getElementById('qr-cam').addEventListener('click', async () => {
@@ -90,7 +90,7 @@
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
       video.srcObject = stream; video.hidden = false; await video.play();
-      status.textContent = 'Vise le QR code…';
+      status.textContent = 'Viser le QR code'; status.style.color = '';
       const tick = () => {
         if (video.readyState === video.HAVE_ENOUGH_DATA) {
           canvas.width = video.videoWidth; canvas.height = video.videoHeight; ctx.drawImage(video, 0, 0);
@@ -100,10 +100,10 @@
         requestAnimationFrame(tick);
       };
       tick();
-    } catch (e) { status.textContent = "❌ Caméra inaccessible (autorise-la, ou importe une capture d'écran)."; }
+    } catch (e) { status.textContent = "Caméra inaccessible. L'autoriser, ou importer une capture d'écran."; status.style.color = "var(--bad)"; }
   });
   document.getElementById('pronote-form').addEventListener('submit', () => {
-    const b = document.getElementById('submit-btn'); b.disabled = true; b.innerHTML = '<span class="loader"></span> Connexion à Pronote…';
+    const b = document.getElementById('submit-btn'); b.disabled = true; b.innerHTML = '<span class="loader"></span> Connexion à Pronote';
   });
 })();
 </script>

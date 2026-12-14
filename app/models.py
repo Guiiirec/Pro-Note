@@ -18,13 +18,23 @@ HOME_WIDGETS = {
     "week": "Bilan de la semaine",
 }
 
+# Encres proposées (contraste ≥ 4.5:1 sur fond blanc)
+ACCENTS = {
+    "#2348a8": "Encre bleue",
+    "#1d6b4f": "Vert sapin",
+    "#9a3412": "Brique",
+    "#6d28d9": "Violet",
+    "#0f5f6e": "Pétrole",
+    "#262626": "Graphite",
+}
+
 DEFAULT_SETTINGS = {
     "widgets": list(HOME_WIDGETS.keys()),  # visibles, dans l'ordre
     "grades_count": 8,  # nombre de cartes de notes sur l'accueil
     "homework_days": 7,  # horizon du travail à faire (jours)
-    "glow": True,  # halo coloré autour de la moyenne
+    "glow": True,  # carte de la moyenne colorée selon l'objectif
     "compact": False,  # mode compact
-    "accent": "#4f6bed",
+    "accent": "#2348a8",
 }
 
 
@@ -71,6 +81,8 @@ class User(UserMixin, db.Model):
         merged = dict(DEFAULT_SETTINGS)
         merged.update(data)
         merged["widgets"] = [w for w in merged["widgets"] if w in HOME_WIDGETS]
+        if merged.get("accent") not in ACCENTS:
+            merged["accent"] = DEFAULT_SETTINGS["accent"]
         return merged
 
     @settings.setter

@@ -195,7 +195,7 @@ def subject_colors(data) -> dict:
 
 def with_colors(data, grades: list[dict]) -> list[dict]:
     colors = subject_colors(data)
-    return [dict(g, color=colors.get(g["subject"], "#8aa0b8")) for g in grades]
+    return [dict(g, color=colors.get(g["subject"], "#a3a3a3")) for g in grades]
 
 
 def subject_color(data, subject: str) -> str:
@@ -205,7 +205,7 @@ def subject_color(data, subject: str) -> str:
     for h in data.get("homework", []):
         if h["subject"] == subject and h.get("color"):
             return h["color"]
-    return "#8aa0b8"
+    return "#a3a3a3"
 
 
 # --------------------------------------------------------------------------- #

@@ -1,23 +1,23 @@
 {% extends "base.html" %}
 {% block title %}Planning{% endblock %}
 {% block heading %}Planning{% endblock %}
-{% block subheading %}<p class="muted small" style="margin:4px 0 0">{{ week_label }}</p>{% endblock %}
+{% block subheading %}<p class="sub">{{ week_label }}</p>{% endblock %}
 {% set PX = 64 %}
 {% macro top(hm) -%}{{ ((hm[:2]|int - h_min) * PX + (hm[3:5]|int) * PX / 60)|round(1) }}{%- endmacro %}
 {% block content %}
 <div class="toolbar">
-  <div class="week-nav">
-    <a class="btn btn-ghost btn-sm" href="{{ url_for('main.planning', semaine=prev) }}">← Précédente</a>
+  <nav class="week-nav" aria-label="Semaine">
+    <a class="icon-btn" href="{{ url_for('main.planning', semaine=prev) }}" title="Semaine précédente" aria-label="Semaine précédente">{{ icon('arrow-left') }}</a>
     <a class="btn btn-ghost btn-sm" href="{{ url_for('main.planning') }}">Cette semaine</a>
-    <a class="btn btn-ghost btn-sm" href="{{ url_for('main.planning', semaine=next) }}">Suivante →</a>
-  </div>
+    <a class="icon-btn" href="{{ url_for('main.planning', semaine=next) }}" title="Semaine suivante" aria-label="Semaine suivante">{{ icon('arrow-right') }}</a>
+  </nav>
   <div class="legend">
-    <span class="state state-annule">Annulé</span><span class="state state-deplace">Déplacé / modifié</span>
-    <span class="state state-salle">Salle / remplacement</span><span class="state state-controle">Contrôle</span>
+    <span class="state state-annule">Annulé</span><span class="state state-deplace">Déplacé ou modifié</span>
+    <span class="state state-salle">Salle ou remplaçant</span><span class="state state-controle">Contrôle</span>
   </div>
 </div>
 {% if out_of_range %}
-<div class="alert alert-warn">Cette semaine n'est pas encore synchronisée (emploi du temps chargé du {{ first|frdate(False) }} au {{ last|frdate(False) }}).</div>
+<div class="alert alert-warn">{{ icon("alert") }}<span>Cette semaine n'est pas encore synchronisée (emploi du temps chargé du {{ first|frdate(False) }} au {{ last|frdate(False) }}).</span></div>
 {% endif %}
 
 <div class="tt" style="--days: {{ days|length }}">
@@ -31,10 +31,10 @@
     {% for h in range(h_min, h_max + 1) %}<div class="tt-line" style="top: {{ (h - h_min) * PX + 4 }}px"></div>{% endfor %}
     {% for l in d.lessons %}
     {% set t = top(l.hstart)|float %}{% set b = top(l.hend)|float %}
-    <div class="lesson{% if l.state %} st-{{ l.state }}{% endif %}" data-lesson="{{ l.id }}"
+    <div class="lesson{% if l.state %} st-{{ l.state }}{% endif %}" data-lesson="{{ l.id }}" tabindex="0" role="button"
          style="--subj: {{ l.color }}; top: {{ t + 5 }}px; height: {{ [b - t - 3, 26]|max }}px">
       <b>{{ l.label }}</b>
-      <div class="ls-meta">{{ l.hstart }}–{{ l.hend }}{% if l.room %} · {{ l.room }}{% endif %}</div>
+      <div class="ls-meta meta">{{ l.hstart }}–{{ l.hend }}{% if l.room %} · {{ l.room }}{% endif %}</div>
       {% if (b - t) > 70 %}<div class="ls-meta">{{ l.teacher }}</div>{% endif %}
       {% if l.state_label %}<span class="state state-{{ l.state }}">{{ l.state_label }}</span>{% endif %}
     </div>
@@ -51,12 +51,12 @@
   <section class="card" data-day-panel="{{ loop.index0 }}" {% if not (d.is_today or (loop.first and not (days|selectattr('is_today')|list))) %}hidden{% endif %}>
     <div class="timeline">
       {% for l in d.lessons %}
-      <div class="tl-item{% if l.cancelled %} cancelled{% endif %}" data-lesson="{{ l.id }}" style="--subj: {{ l.color }}">
+      <div class="tl-item{% if l.cancelled %} cancelled{% endif %}" data-lesson="{{ l.id }}" tabindex="0" role="button" style="--subj: {{ l.color }}">
         <div class="tl-time">{{ l.hstart }}<small>{{ l.hend }}</small></div><div class="tl-bar"></div>
         <div><div class="tl-subject">{{ l.label }}</div>
           <div class="tl-sub">{{ l.room }}{% if l.teacher %} · {{ l.teacher }}{% endif %}{% if l.state_label %} <span class="state state-{{ l.state }}">{{ l.state_label }}</span>{% endif %}</div></div>
       </div>
-      {% else %}<div class="empty">Pas de cours</div>{% endfor %}
+      {% else %}<div class="empty">Pas de cours.</div>{% endfor %}
     </div>
   </section>
   {% endfor %}

@@ -9,16 +9,16 @@ import datetime as dt
 import random
 
 SUBJECTS = {
-    "MATHÉMATIQUES": ("#4f6bed", "M. Lefèvre", "B204"),
-    "FRANÇAIS": ("#e4572e", "Mme Martin", "A101"),
-    "HISTOIRE-GÉOGRAPHIE": ("#c9a227", "M. Dubois", "A112"),
-    "ANGLAIS LV1": ("#17a398", "Mrs. Taylor", "C003"),
-    "ESPAGNOL LV2": ("#f08a4b", "Sra. Garcia", "C010"),
-    "PHYSIQUE-CHIMIE": ("#8e5cd9", "Mme Bernard", "Labo 2"),
-    "SVT": ("#3fa34d", "M. Petit", "Labo 1"),
-    "SES": ("#d64f8c", "Mme Roux", "B110"),
-    "ENSEIGNEMENT SCIENTIFIQUE": ("#2d9cdb", "M. Moreau", "B208"),
-    "ED.PHYSIQUE & SPORT.": ("#7f8c8d", "M. Garnier", "Gymnase"),
+    "MATHÉMATIQUES": ("#4a6fd1", "M. Lefèvre", "B204"),
+    "FRANÇAIS": ("#c8644a", "Mme Martin", "A101"),
+    "HISTOIRE-GÉOGRAPHIE": ("#b8953a", "M. Dubois", "A112"),
+    "ANGLAIS LV1": ("#3a9a8c", "Mrs. Taylor", "C003"),
+    "ESPAGNOL LV2": ("#d0864f", "Sra. Garcia", "C010"),
+    "PHYSIQUE-CHIMIE": ("#8a6cc4", "Mme Bernard", "Labo 2"),
+    "SVT": ("#5c9a5e", "M. Petit", "Labo 1"),
+    "SES": ("#c0698f", "Mme Roux", "B110"),
+    "ENSEIGNEMENT SCIENTIFIQUE": ("#4f97c2", "M. Moreau", "B208"),
+    "ED.PHYSIQUE & SPORT.": ("#8a8f94", "M. Garnier", "Gymnase"),
 }
 
 # Emploi du temps type : (jour 0=lundi, heure début, durée en h, matière)

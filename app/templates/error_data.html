@@ -3,9 +3,9 @@
 {% block heading %}Données indisponibles{% endblock %}
 {% block content %}
 <section class="card">
-  <p>Impossible de récupérer tes données Pronote pour le moment.</p>
-  {% if meta.error %}<div class="alert alert-error">{{ meta.error }}</div>{% endif %}
-  <div style="display:flex;gap:10px;flex-wrap:wrap">
+  <p>Les données Pronote ne peuvent pas être récupérées pour le moment.</p>
+  {% if meta.error %}<div class="alert alert-error" style="margin-top:16px">{{ icon('alert') }}<span>{{ meta.error }}</span></div>{% endif %}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
     <a class="btn" href="{{ request.path }}">Réessayer</a>
     <a class="btn btn-ghost" href="{{ url_for('auth.pronote_setup') }}">Modifier la connexion Pronote</a>
   </div>

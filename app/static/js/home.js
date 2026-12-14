@@ -1,6 +1,6 @@
 /* Accueil : programme du jour en direct, « À retenir », personnalisation */
 (() => {
-  const { api, esc, toast, openModal, closeModal } = PN;
+  const { api, esc, icon, toast, openModal, closeModal } = PN;
 
   // ---------------- Programme du jour (mise à jour automatique) ----------------
   const list = document.getElementById('today-list');
@@ -12,15 +12,15 @@
     if (!list || !program) return;
     document.getElementById('today-label').textContent = program.label;
     const now = new Date();
-    if (!program.lessons.length) { list.innerHTML = '<div class="empty">Pas de cours prévu 🎉</div>'; return; }
+    if (!program.lessons.length) { list.innerHTML = '<div class="empty">Pas de cours prévu.</div>'; return; }
     list.innerHTML = program.lessons.map((l) => {
       const s = new Date(l.start), e = new Date(l.end);
       const isNow = program.is_today && s <= now && now < e && !l.cancelled;
       const isPast = program.is_today && e <= now;
       const mins = Math.round((s - now) / 60000);
-      const soon = program.is_today && mins > 0 && mins <= 60 ? `<span class="now-badge">dans ${mins} min</span>` : '';
-      const left = isNow ? `<span class="now-badge">En cours · fin dans ${Math.max(1, Math.round((e - now) / 60000))} min</span>` : '';
-      return `<div class="tl-item${isNow ? ' now' : ''}${isPast ? ' past' : ''}${l.cancelled ? ' cancelled' : ''}" data-lesson="${esc(l.id)}" style="--subj:${esc(l.color)}">
+      const soon = program.is_today && mins > 0 && mins <= 60 ? `<span class="now-note">dans ${mins} min</span>` : '';
+      const left = isNow ? `<span class="now-note">en cours, fin dans ${Math.max(1, Math.round((e - now) / 60000))} min</span>` : '';
+      return `<div class="tl-item${isNow ? ' now' : ''}${isPast ? ' past' : ''}${l.cancelled ? ' cancelled' : ''}" data-lesson="${esc(l.id)}" tabindex="0" role="button" style="--subj:${esc(l.color)}">
         <div class="tl-time">${esc(l.hstart)}<small>${esc(l.hend)}</small></div>
         <div class="tl-bar"></div>
         <div><div class="tl-subject">${esc(l.label)}</div>
@@ -55,7 +55,7 @@
       const done = !memo.classList.contains('done');
       await api(`/api/memos/${id}`, { method: 'PATCH', body: { done } });
       memo.classList.toggle('done', done);
-      e.target.textContent = done ? 'Rétablir' : '✓ Fait';
+      e.target.closest('[data-memo-done]').innerHTML = done ? `${icon('refresh')}Rétablir` : `${icon('check')}Fait`;
     }
   });
 
@@ -71,11 +71,11 @@
       const after = [...wl.querySelectorAll('.sortable-item:not(.dragging)')].find((el) => e.clientY < el.getBoundingClientRect().top + el.offsetHeight / 2);
       if (dragged) after ? wl.insertBefore(dragged, after) : wl.appendChild(dragged);
     });
-    // Tactile : boutons monter / descendre par appui long non supporté -> petites flèches
-    wl.querySelectorAll('.sortable-item').forEach((item) => {
-      const up = document.createElement('button'); up.type = 'button'; up.className = 'icon-btn'; up.textContent = '↑'; up.style.cssText = 'width:30px;height:30px';
-      up.onclick = () => { const p = item.previousElementSibling; if (p) wl.insertBefore(item, p); };
-      item.appendChild(up);
+    // Tactile et clavier : le glisser-déposer HTML5 ne marche pas au doigt, d'où le bouton Monter
+    wl.addEventListener('click', (e) => {
+      const up = e.target.closest('[data-up]'); if (!up) return;
+      const item = up.closest('.sortable-item'), p = item.previousElementSibling;
+      if (p) { wl.insertBefore(item, p); up.focus(); }
     });
     document.getElementById('c-save').addEventListener('click', async () => {
       const widgets = [...wl.querySelectorAll('.sortable-item')].filter((el) => el.querySelector('input').checked).map((el) => el.dataset.key);

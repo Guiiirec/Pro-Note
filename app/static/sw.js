@@ -1,5 +1,5 @@
 /* Service worker ProNote+ : fichiers statiques en cache, pages en « réseau d'abord » avec repli hors-ligne. */
-const VERSION = 'pn-v1';
+const VERSION = 'pn-v2';
 const STATIC = ['/static/css/app.css', '/static/js/app.js', '/static/js/home.js', '/static/vendor/chart.umd.min.js', '/static/icons/icon.svg'];
 
 self.addEventListener('install', (e) => {

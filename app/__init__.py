@@ -54,6 +54,10 @@ def create_app(config_object=Config):
     def hm(value):
         return value[11:16] if value and len(value) >= 16 else ""
 
+    from .icons import PATHS, icon
+
+    app.jinja_env.globals["icon"] = icon
+    app.jinja_env.globals["icon_paths"] = PATHS
     app.jinja_env.filters["subject"] = an.pretty_subject
     app.jinja_env.globals["level"] = an.level
     app.jinja_env.globals["today_iso"] = lambda: dt.date.today().isoformat()

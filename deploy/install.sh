@@ -20,7 +20,7 @@ if [ ! -f "$APP/.env" ]; then
   SK=$("$APP/.venv/bin/python" -c "import secrets;print(secrets.token_hex(32))")
   EK=$("$APP/.venv/bin/python" -c "from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())")
   sed -i "s|^SECRET_KEY=.*|SECRET_KEY=$SK|; s|^ENCRYPTION_KEY=.*|ENCRYPTION_KEY=$EK|" "$APP/.env"
-  echo ">> $APP/.env créé : renseigne GEMINI_API_KEY, INVITE_CODE, LOCAL_LLM_MODEL."
+  echo ">> $APP/.env créé : renseigne INVITE_CODE et, en secours, GEMINI_API_KEY."
 fi
 chown -R pronote:pronote "$APP"
 chmod 600 "$APP/.env"
@@ -31,5 +31,10 @@ systemctl enable --now pronote-plus
 
 cp deploy/nginx.conf /etc/nginx/sites-available/pronote-plus
 ln -sf /etc/nginx/sites-available/pronote-plus /etc/nginx/sites-enabled/pronote-plus
+# Modèle IA local pré-installé (désactiver avec SKIP_MODEL=1)
+if [ "${SKIP_MODEL:-0}" != "1" ]; then
+  APP_ENV="$APP/.env" bash deploy/setup-model.sh || echo "!! Modèle local non installé : Gemini sera utilisé si GEMINI_API_KEY est renseignée."
+fi
+
 echo ">> Modifie server_name dans /etc/nginx/sites-available/pronote-plus, puis :"
 echo "   nginx -t && systemctl reload nginx && certbot --nginx -d ton-domaine"

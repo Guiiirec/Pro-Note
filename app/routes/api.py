@@ -4,7 +4,7 @@ from flask import Blueprint, jsonify, request
 from flask_login import current_user, login_required
 
 from ..extensions import db
-from ..models import HOME_WIDGETS, Memo
+from ..models import ACCENTS, HOME_WIDGETS, Memo
 from ..services import analytics as an
 from ..services import data as data_service
 
@@ -110,7 +110,7 @@ def memo_create():
             due = dt.date.fromisoformat(body["due"])
         except ValueError:
             pass
-    color = body.get("color") if body.get("color") in ("yellow", "blue", "green", "pink", "purple") else "yellow"
+    color = body.get("color") if body.get("color") in ("yellow", "blue", "green", "pink", "grey") else "yellow"
     memo = Memo(user_id=current_user.id, text=text, due=due, color=color)
     db.session.add(memo)
     db.session.commit()
@@ -150,7 +150,7 @@ def home_settings():
     s["glow"] = bool(body.get("glow", s["glow"]))
     s["compact"] = bool(body.get("compact", s["compact"]))
     accent = str(body.get("accent", s["accent"]))
-    if len(accent) == 7 and accent.startswith("#"):
+    if accent in ACCENTS:
         s["accent"] = accent
     current_user.settings = s
     db.session.commit()

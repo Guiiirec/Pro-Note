@@ -1,32 +1,32 @@
 {% extends "base.html" %}
 {% block title %}{{ deck.title }}{% endblock %}
 {% block heading %}{{ deck.title }}{% endblock %}
-{% block subheading %}<p class="muted small" style="margin:4px 0 0"><a href="{{ url_for('revision.index') }}">← Révision</a> · {{ deck.subject|subject }} · {{ cards|length }} cartes</p>{% endblock %}
+{% block subheading %}<p class="sub"><a href="{{ url_for('revision.index') }}">Révision</a> · {{ deck.subject|subject }} · {{ cards|length }} carte{{ 's' if cards|length > 1 }}</p>{% endblock %}
 {% block content %}
 <div class="toolbar">
-  <div class="tabs" id="mode"><button class="active" data-m="due">À revoir</button><button data-m="all">Toutes</button></div>
-  <span class="muted small" id="counter"></span>
+  <div class="tabs" id="mode" role="group" aria-label="Cartes à étudier"><button class="active" data-m="due">À revoir</button><button data-m="all">Toutes</button></div>
+  <span class="meta" id="counter"></span>
 </div>
 <section id="study">
-  <div class="flip" id="flip"><div class="flip-inner"><div class="flip-face" id="front"></div><div class="flip-face flip-back" id="back"></div></div></div>
-  <p class="center muted small" style="text-align:center;margin-top:10px">Clique sur la carte pour la retourner</p>
-  <div style="display:flex;gap:10px;justify-content:center;margin-top:8px" id="answer-btns" hidden>
-    <button class="btn btn-danger" data-ok="0">✗ À revoir</button><button class="btn" style="background:var(--great)" data-ok="1">✓ Je savais</button>
+  <div class="flip" id="flip" tabindex="0" role="button" aria-label="Retourner la carte"><div class="flip-inner"><div class="flip-face" id="front"></div><div class="flip-face flip-back" id="back"></div></div></div>
+  <p class="center small muted" style="margin-top:12px">Toucher la carte ou appuyer sur Espace pour la retourner</p>
+  <div style="display:flex;gap:8px;justify-content:center;margin-top:8px" id="answer-btns" hidden>
+    <button class="btn btn-ghost" data-ok="0">{{ icon('refresh', 'ico-sm') }}À revoir</button><button class="btn btn-ok" data-ok="1">{{ icon('check', 'ico-sm') }}Je savais</button>
   </div>
 </section>
-<div class="card empty" id="finished" hidden>🎉 Bravo, plus aucune carte à revoir pour aujourd'hui ! <br><br><button class="btn btn-ghost btn-sm" onclick="location.reload()">Recommencer</button></div>
+<div class="card empty" id="finished" hidden><p>Plus aucune carte à revoir aujourd'hui.</p><button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="location.reload()">Recommencer</button></div>
 
 <div class="section-title"><h2>Cartes</h2></div>
 <section class="card">
   <form id="add-card" class="form-row" style="grid-template-columns: 1fr 1fr auto; align-items:end">
-    <div><label>Recto</label><input type="text" name="front" required></div>
-    <div><label>Verso</label><input type="text" name="back" required></div>
-    <button class="btn">Ajouter</button>
+    <div><label for="cf">Recto</label><input type="text" id="cf" name="front" required></div>
+    <div><label for="cb">Verso</label><input type="text" id="cb" name="back" required></div>
+    <button class="btn">{{ icon('plus', 'ico-sm') }}Ajouter</button>
   </form>
   <div id="card-list" style="margin-top:12px">
     {% for c in cards %}
-    <div class="list-row" data-card="{{ c.id }}"><div><b>{{ c.front }}</b><div class="small muted">{{ c.back }}</div></div>
-      <div style="display:flex;gap:8px;align-items:center"><span class="pill">Boîte {{ c.box }}</span><button class="icon-btn" data-del title="Supprimer">🗑</button></div></div>
+    <div class="list-row" data-card="{{ c.id }}"><div style="min-width:0"><b>{{ c.front }}</b><div class="small text-2">{{ c.back }}</div></div>
+      <div style="display:flex;gap:8px;align-items:center"><span class="tag" title="Boîte de Leitner">Boîte {{ c.box }}</span><button class="icon-btn" data-del title="Supprimer" aria-label="Supprimer la carte">{{ icon('trash') }}</button></div></div>
     {% endfor %}
   </div>
   <div style="margin-top:16px"><button class="btn btn-sm btn-danger" id="del-deck">Supprimer la fiche</button></div>
@@ -46,7 +46,7 @@
   }
   function next() {
     cur = queue.shift();
-    document.getElementById('counter').textContent = cur ? `${queue.length + 1} carte(s) restante(s)` : '';
+    document.getElementById('counter').textContent = cur ? `${queue.length + 1} restante${queue.length ? 's' : ''}` : '';
     document.getElementById('study').hidden = !cur;
     document.getElementById('finished').hidden = !!cur;
     if (!cur) return;
@@ -55,6 +55,7 @@
     setTimeout(() => { document.getElementById('back').textContent = cur.back; }, 200);
   }
   flip.onclick = () => { flip.classList.toggle('flipped'); document.getElementById('answer-btns').hidden = false; };
+  flip.onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip.click(); } };
   document.getElementById('answer-btns').onclick = async (e) => {
     const b = e.target.closest('[data-ok]'); if (!b || !cur) return;
     const ok = b.dataset.ok === '1';

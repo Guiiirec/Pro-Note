@@ -4,45 +4,44 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <meta name="theme-color" content="#f5f6fa">
+  <meta name="theme-color" content="#fafafa">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>{% block title %}ProNote+{% endblock %} · ProNote+</title>
   <link rel="manifest" href="{{ url_for('manifest') }}">
   <link rel="icon" href="{{ url_for('static', filename='icons/icon.svg') }}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/ibm-plex-sans-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
-  {% if current_user.is_authenticated %}
+  {% if current_user.is_authenticated and current_user.settings.accent != '#2348a8' %}
   <style>:root{--accent:{{ current_user.settings.accent }};}</style>
   {% endif %}
   {% block head %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}{% if current_user.is_authenticated and current_user.settings.compact %} compact{% endif %}">
+<body class="{% if current_user.is_authenticated and current_user.settings.compact %}compact{% endif %}">
+{% set NAV = [
+  ('main.home', 'Accueil', 'home'), ('main.notes', 'Notes', 'chart'), ('main.homework', 'Devoirs', 'pencil'),
+  ('main.planning', 'Planning', 'calendar'), ('main.school_life', 'Vie scolaire', 'school'),
+  ('revision.index', 'Révision', 'layers'), ('main.settings', 'Paramètres', 'settings')] %}
 {% if current_user.is_authenticated and current_user.pronote_configured %}
   {% set ep = request.endpoint or '' %}
   <aside class="sidebar">
-    <a class="brand" href="{{ url_for('main.home') }}"><span class="brand-logo">P+</span><span>ProNote<b>+</b></span></a>
-    <nav>
-      {% for endpoint, label, icon in [
-        ('main.home','Accueil','home'), ('main.notes','Notes','chart'), ('main.homework','Devoirs','book'),
-        ('main.planning','Planning','calendar'), ('main.school_life','Vie scolaire','school'),
-        ('revision.index','Révision','brain'), ('main.settings','Paramètres','gear')] %}
-      <a href="{{ url_for(endpoint) }}" class="nav-link{% if ep == endpoint or (endpoint == 'revision.index' and ep.startswith('revision.')) %} active{% endif %}">
-        {% include 'partials/icon_' ~ icon ~ '.svg' %}<span>{{ label }}</span></a>
+    <a class="brand" href="{{ url_for('main.home') }}"><span class="brand-mark">P+</span>ProNote+</a>
+    <nav aria-label="Navigation principale">
+      {% for endpoint, label, ic in NAV %}
+      <a href="{{ url_for(endpoint) }}" class="nav-link{% if ep == endpoint or (endpoint == 'revision.index' and ep.startswith('revision.')) %} active{% endif %}"
+         {% if ep == endpoint %}aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span></a>
       {% endfor %}
     </nav>
     <div class="sidebar-foot">
       <div class="who"><div class="avatar">{{ current_user.display_name[:1]|upper }}</div>
-        <div><b>{{ current_user.display_name }}</b>{% if data is defined and data %}<small>{{ data.student.class }}</small>{% endif %}</div></div>
-      <a class="muted small" href="{{ url_for('auth.logout') }}">Déconnexion</a>
+        <div style="min-width:0"><b>{{ current_user.display_name }}</b>{% if data is defined and data %}<span class="meta">{{ data.student.class }}</span>{% endif %}</div></div>
+      <a class="icon-btn" href="{{ url_for('auth.logout') }}" title="Se déconnecter" aria-label="Se déconnecter">{{ icon('logout') }}</a>
     </div>
   </aside>
-  <nav class="tabbar">
-    {% for endpoint, label, icon in [
-      ('main.home','Accueil','home'), ('main.notes','Notes','chart'), ('main.homework','Devoirs','book'),
-      ('main.planning','Planning','calendar'), ('revision.index','Révision','brain')] %}
-    <a href="{{ url_for(endpoint) }}" class="{% if ep == endpoint or (endpoint == 'revision.index' and ep.startswith('revision.')) %}active{% endif %}">
-      {% include 'partials/icon_' ~ icon ~ '.svg' %}<span>{{ label }}</span></a>
+  <nav class="tabbar" aria-label="Navigation">
+    {% for endpoint, label, ic in NAV[:4] + [NAV[5]] %}
+    <a href="{{ url_for(endpoint) }}" class="{% if ep == endpoint or (endpoint == 'revision.index' and ep.startswith('revision.')) %}active{% endif %}">{{ icon(ic) }}<span>{{ label }}</span></a>
     {% endfor %}
   </nav>
 {% endif %}
@@ -56,21 +55,20 @@
     </div>
     <div class="topbar-actions">
       {% if meta is defined and meta %}
-        <span class="sync muted small" data-fetched="{{ meta.fetched_at or '' }}" data-refreshing="{{ 1 if meta.refreshing else 0 }}">
-          {% if data is defined and data and data.source == 'demo' %}<span class="pill pill-soft">Démo</span>{% endif %}
-          <span class="sync-label">…</span></span>
-        <button class="icon-btn" id="refresh-btn" title="Actualiser depuis Pronote">{% include 'partials/icon_refresh.svg' %}</button>
+        <span class="sync meta" data-fetched="{{ meta.fetched_at or '' }}" data-refreshing="{{ 1 if meta.refreshing else 0 }}">
+          {% if data is defined and data and data.source == 'demo' %}<span class="tag tag-accent">Démo</span> {% endif %}<span class="sync-label"></span></span>
+        <button class="icon-btn" id="refresh-btn" title="Actualiser depuis Pronote" aria-label="Actualiser depuis Pronote">{{ icon('refresh') }}</button>
       {% endif %}
       {% block actions %}{% endblock %}
-      <a class="icon-btn mobile-only" href="{{ url_for('main.settings') }}" title="Paramètres">{% include 'partials/icon_gear.svg' %}</a>
+      {% if request.endpoint != 'main.settings' %}<a class="icon-btn mobile-only" href="{{ url_for('main.settings') }}" title="Paramètres" aria-label="Paramètres">{{ icon('settings') }}</a>{% endif %}
     </div>
   </header>
   {% if meta is defined and meta and meta.error %}
-    <div class="alert alert-warn">⚠️ Dernière synchronisation échouée : {{ meta.error }} — les données affichées peuvent être anciennes.</div>
+    <div class="alert alert-warn" role="status">{{ icon('alert') }}<span>Dernière synchronisation échouée : {{ meta.error }} Les données affichées peuvent dater.</span></div>
   {% endif %}
   {% endif %}
   {% with messages = get_flashed_messages(with_categories=true) %}
-    {% for cat, msg in messages %}<div class="alert alert-{{ 'error' if cat == 'error' else 'ok' }}">{{ msg }}</div>{% endfor %}
+    {% for cat, msg in messages %}<div class="alert alert-{{ 'error' if cat == 'error' else 'ok' }}" role="status">{{ icon('alert' if cat == 'error' else 'check') }}<span>{{ msg }}</span></div>{% endfor %}
   {% endwith %}
   {% block content %}{% endblock %}
 </main>
@@ -78,12 +76,13 @@
 <div class="modal" id="modal" hidden>
   <div class="modal-backdrop" data-close></div>
   <div class="modal-card" role="dialog" aria-modal="true">
-    <button class="modal-close" data-close aria-label="Fermer">×</button>
+    <button class="icon-btn modal-close" data-close aria-label="Fermer">{{ icon('x') }}</button>
     <div class="modal-body" id="modal-body"></div>
   </div>
 </div>
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
 
+<script>window.PN_ICONS = {{ icon_paths|tojson }};</script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>

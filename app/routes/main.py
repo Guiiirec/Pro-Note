@@ -5,7 +5,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from ..extensions import db
-from ..models import HOME_WIDGETS
+from ..models import ACCENTS, HOME_WIDGETS
 from ..services import analytics as an
 from .helpers import with_data
 
@@ -21,7 +21,7 @@ def home(data, meta):
     avg, class_avg = an.overall_average(data, period)
     grades = an.with_colors(data, sorted(data.get("grades", []), key=lambda g: g["date"], reverse=True)[: s["grades_count"]])
     return render_template(
-        "home.html", data=data, meta=meta, s=s, widgets=HOME_WIDGETS,
+        "home.html", data=data, meta=meta, s=s, widgets=HOME_WIDGETS, accents=ACCENTS,
         period=period, avg=avg, class_avg=class_avg, target=user.target_average,
         grades=grades, today=an.today_program(data),
         homework=an.upcoming_homework(data, s["homework_days"]),

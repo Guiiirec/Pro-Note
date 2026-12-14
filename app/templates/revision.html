@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Révision{% endblock %}
 {% block heading %}Révision{% endblock %}
-{% block subheading %}<p class="muted small" style="margin:4px 0 0">Objectif : {{ target|num }}/20 · IA : {{ ai_used }}/{{ ai.limit }} générations aujourd'hui</p>{% endblock %}
+{% block subheading %}<p class="sub">Objectif {{ target|num }}/20 · {{ ai_used }} sur {{ ai.limit }} générations IA aujourd'hui</p>{% endblock %}
 {% block content %}
 <div class="grid grid-2" style="align-items:start">
   <section class="card">
-    <div class="card-head"><h2>Matières à remonter</h2><span class="muted small">écart à l'objectif</span></div>
+    <div class="card-head"><h2>Matières à remonter</h2><span class="meta">écart à l'objectif</span></div>
     {% for r in improve %}
-    <div class="improve-row lv-{{ r.level }}" data-subject-detail="{{ r.subject }}" style="cursor:pointer">
-      <div><span class="dot" style="background:{{ r.color }}"></span> <b>{{ r.label }}</b>
-        <div class="tiny muted">{% if r.gap > 0 %}{{ r.gap|num }} pt sous l'objectif{% else %}Objectif atteint (+{{ (-r.gap)|num }}){% endif %}{% if r.vs_class is not none %} · {{ '+' if r.vs_class >= 0 }}{{ r.vs_class|num }} vs classe{% endif %}</div></div>
+    <div class="improve-row lv-{{ r.level }}" data-subject-detail="{{ r.subject }}" tabindex="0" role="button">
+      <div style="min-width:0"><span class="dot" style="background:{{ r.color }}"></span> <b>{{ r.label }}</b>
+        <div class="small text-2">{% if r.gap > 0 %}{{ r.gap|num }} pt sous l'objectif{% else %}Objectif atteint, +{{ (-r.gap)|num }}{% endif %}{% if r.vs_class is not none %} · {{ '+' if r.vs_class >= 0 else '−' }}{{ r.vs_class|abs|num }} par rapport à la classe{% endif %}</div></div>
       <b class="lv-text" style="text-align:right">{{ r.student|num }}</b>
-      <div class="bar"><i style="width: {{ r.student / 20 * 100 }}%"></i></div>
+      <div class="bar"><i style="width: {{ r.student / 20 * 100 }}%"></i><span class="mark" style="left: {{ target / 20 * 100 }}%"></span></div>
     </div>
     {% else %}<div class="empty">Pas encore de moyenne.</div>{% endfor %}
   </section>
@@ -20,55 +20,55 @@
     <div class="card-head"><h2>Contrôles à venir</h2></div>
     {% for t in tests %}
     <div class="test-item">
-      <div class="countdown">{{ t.days }}<small>{{ 'jour' if t.days <= 1 else 'jours' }}</small></div>
-      <div style="flex:1"><b>{{ t.label }}</b><div class="small muted">{{ t.date|frdate }} · {{ t.description|truncate(70) }}</div></div>
-      <button class="btn btn-sm btn-ghost" data-quick="{{ t.subject }}" data-topic="{{ t.description|truncate(80, True, '') }}">⚡ Réviser</button>
+      <div class="countdown"><b>{{ t.days }}</b><small>{{ 'jour' if t.days <= 1 else 'jours' }}</small></div>
+      <div style="flex:1;min-width:0"><b style="font-weight:500">{{ t.label }}</b><div class="meta">{{ t.date|frdate }}</div><div class="small text-2">{{ t.description|truncate(70) }}</div></div>
+      <button class="btn btn-sm btn-ghost" data-quick="{{ t.subject }}" data-topic="{{ t.description|truncate(80, True, '') }}">Réviser</button>
     </div>
     {% else %}<div class="empty">Aucun contrôle détecté dans les 30 prochains jours.</div>{% endfor %}
   </section>
 
   <section class="card ai-box span-2">
-    <div class="card-head"><h2>✨ Générer avec l'IA</h2>
-      <span class="muted small">Moteur : {{ 'modèle local' if ai.provider == 'local' else 'Gemini' if ai.provider == 'gemini' else 'modèle local, Gemini en secours' }}</span></div>
+    <div class="card-head"><h2>Générer avec l'IA</h2>
+      <span class="meta">{{ 'modèle local' if ai.provider == 'local' else 'Gemini' if ai.provider == 'gemini' else 'modèle local, Gemini en secours' }}</span></div>
     <div class="form-row" style="grid-template-columns: 1fr 1.5fr auto auto; align-items:end">
-      <div><label>Matière</label>
+      <div><label for="ai-subject">Matière</label>
         <select id="ai-subject">{% for sname in subjects %}<option value="{{ sname }}">{{ sname|subject }}</option>{% endfor %}</select></div>
-      <div><label>Thème / chapitre</label><input type="text" id="ai-topic" placeholder="Ex. : fonction exponentielle, la Révolution française…"></div>
-      <button class="btn" id="gen-cards">🃏 Flashcards</button>
-      <button class="btn" id="gen-quiz">❓ Quiz</button>
+      <div><label for="ai-topic">Chapitre ou thème</label><input type="text" id="ai-topic" placeholder="Ex. : fonction exponentielle"></div>
+      <button class="btn" id="gen-cards">{{ icon('layers', 'ico-sm') }}Flashcards</button>
+      <button class="btn btn-ghost" id="gen-quiz">{{ icon('check', 'ico-sm') }}Quiz</button>
     </div>
-    <p class="hint">L'IA s'appuie sur ton cahier de textes Pronote (contenus de séances, devoirs, commentaires de notes) pour coller à ce que tu as vraiment vu en cours. La génération peut prendre jusqu'à une minute.</p>
+    <p class="hint">L'IA s'appuie sur le cahier de textes Pronote (contenus des séances, devoirs, commentaires des notes) pour rester au plus près du cours. Compter jusqu'à une minute.</p>
   </section>
 
   <section class="card span-2">
     <div class="card-head"><h2>Planning de révision</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-sm btn-ghost" id="plan-simple">Planning rapide</button>
-        <button class="btn btn-sm" id="plan-ai">✨ Planning intelligent (IA)</button>
+        <button class="btn btn-sm" id="plan-ai">Planning par l'IA</button>
       </div>
     </div>
-    <p class="tiny muted" style="margin-top:-6px">{{ 'Généré par l’IA' if plan_source == 'ai' else 'Calculé automatiquement à partir de tes contrôles et de tes moyennes' }}</p>
-    <div class="grid grid-2" style="gap:0 28px">
+    <p class="hint" style="margin:-8px 0 8px">{{ 'Proposé par l’IA' if plan_source == 'ai' else 'Calculé à partir des contrôles à venir et des moyennes' }}</p>
+    <div class="grid grid-2" style="gap:0 32px">
     {% for d in plan %}
       <div class="plan-day">
-        <b>{{ d.label }}</b>{% if d.date == today_iso() %} <span class="pill pill-soft">Aujourd'hui</span>{% endif %}
+        <div class="row-between" style="margin-bottom:4px"><b>{{ d.label }}</b>{% if d.date == today_iso() %}<span class="tag tag-accent">Aujourd'hui</span>{% endif %}</div>
         {% for t in d.tasks %}
-        <div class="plan-task"><span class="pill prio-{{ t.priority }}">{{ t.minutes }} min</span><span><b>{{ t.subject|subject if t.subject.isupper() else t.subject }}</b> — {{ t.task }}</span></div>
-        {% else %}<div class="small muted">Repos 😌</div>{% endfor %}
+        <div class="plan-task"><span class="meta prio-{{ t.priority }}" title="Priorité {{ t.priority }}">{{ t.minutes }} min</span><span><b style="font-weight:500">{{ t.subject|subject if t.subject.isupper() else t.subject }}</b> · {{ t.task }}</span></div>
+        {% else %}<div class="small muted">Repos</div>{% endfor %}
       </div>
     {% endfor %}
     </div>
   </section>
 
   <section class="card">
-    <div class="card-head"><h2>Mes fiches</h2><button class="btn btn-sm btn-ghost" id="new-deck">+ Nouvelle fiche</button></div>
-    <div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap:10px">
+    <div class="card-head"><h2>Mes fiches</h2><button class="btn btn-sm btn-ghost" id="new-deck">{{ icon('plus', 'ico-sm') }}Nouvelle fiche</button></div>
+    <div class="grid" style="grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap:8px">
       {% for d in decks %}
       <a class="deck-card" href="{{ url_for('revision.deck', deck_id=d.id) }}">
-        <span class="small muted">{{ d.subject|subject }}</span><b>{{ d.title }}</b>
-        <span class="tiny muted">{{ d.cards|length }} carte{{ 's' if d.cards|length > 1 }}{% if due_count[d.id] %} · <b style="color:var(--accent)">{{ due_count[d.id] }} à revoir</b>{% endif %}{% if d.source == 'ai' %} · ✨ IA{% endif %}</span>
+        <span class="small text-2">{{ d.subject|subject }}</span><b>{{ d.title }}</b>
+        <span class="meta">{{ d.cards|length }} carte{{ 's' if d.cards|length > 1 }}{% if due_count[d.id] %} · <span style="color:var(--accent)">{{ due_count[d.id] }} à revoir</span>{% endif %}{% if d.source == 'ai' %} · IA{% endif %}</span>
       </a>
-      {% else %}<div class="empty">Aucune fiche. Crée-en une ou génère-la avec l'IA !</div>{% endfor %}
+      {% else %}<div class="empty">Aucune fiche. En créer une, ou la générer avec l'IA.</div>{% endfor %}
     </div>
   </section>
 
@@ -76,8 +76,8 @@
     <div class="card-head"><h2>Mes quiz</h2></div>
     {% for q in quizzes %}
     <div class="list-row">
-      <a href="{{ url_for('revision.quiz', quiz_id=q.id) }}"><b>{{ q.title }}</b><div class="small muted">{{ q.subject|subject }} · {{ q.questions|length }} questions</div></a>
-      {% if q.best_score is not none %}<span class="pill {{ 'pill-ok' if q.best_score >= q.questions|length * 0.7 else 'pill-warn' }}">Record {{ q.best_score }}/{{ q.questions|length }}</span>{% endif %}
+      <a href="{{ url_for('revision.quiz', quiz_id=q.id) }}" style="min-width:0"><b>{{ q.title }}</b><div class="meta">{{ q.subject|subject }} · {{ q.questions|length }} questions</div></a>
+      {% if q.best_score is not none %}<span class="tag {{ 'tag-ok' if q.best_score >= q.questions|length * 0.7 else 'tag-warn' }}">Record {{ q.best_score }}/{{ q.questions|length }}</span>{% endif %}
     </div>
     {% else %}<div class="empty">Aucun quiz pour l'instant.</div>{% endfor %}
   </section>
@@ -85,9 +85,9 @@
 
 <template id="deck-tpl">
   <h2>Nouvelle fiche</h2>
-  <label>Matière</label><select id="nd-subject">{% for sname in subjects %}<option value="{{ sname }}">{{ sname|subject }}</option>{% endfor %}</select>
-  <label>Titre</label><input type="text" id="nd-title" placeholder="Ex. : Vocabulaire chapitre 3">
-  <div style="margin-top:18px"><button class="btn" id="nd-save">Créer</button></div>
+  <label for="nd-subject">Matière</label><select id="nd-subject">{% for sname in subjects %}<option value="{{ sname }}">{{ sname|subject }}</option>{% endfor %}</select>
+  <label for="nd-title">Titre</label><input type="text" id="nd-title" placeholder="Ex. : vocabulaire, chapitre 3">
+  <div style="margin-top:24px"><button class="btn" id="nd-save">Créer</button></div>
 </template>
 {% endblock %}
 {% block scripts %}
@@ -96,7 +96,7 @@
 (() => {
   const { api, toast, openModal } = PN;
   async function run(btn, url, body, done) {
-    const old = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="loader"></span> Génération…';
+    const old = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="loader"></span> Génération';
     try { const r = await api(url, { method: 'POST', body }); done(r); }
     catch (e) { toast(e.message, 5000); btn.disabled = false; btn.innerHTML = old; }
   }

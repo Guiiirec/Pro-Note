@@ -1,77 +1,88 @@
 {% extends "base.html" %}
 {% block title %}Notes{% endblock %}
 {% block heading %}Notes{% endblock %}
+{% block subheading %}<p class="sub">{{ period }} · {{ grades|length }} note{{ 's' if grades|length > 1 }}</p>{% endblock %}
 {% block content %}
 {% set lv = level(avg, target) %}
 <div class="toolbar">
-  <div class="tabs">
-    {% for p in periods %}<a href="{{ url_for('main.notes', periode=p) }}" class="{{ 'active' if p == period }}">{{ p }}</a>{% endfor %}
+  <nav class="tabs" aria-label="Période">
+    {% for p in periods %}<a href="{{ url_for('main.notes', periode=p) }}" class="{{ 'active' if p == period }}"{% if p == period %} aria-current="page"{% endif %}>{{ p }}</a>{% endfor %}
+  </nav>
+  <div class="legend">
+    <span class="lv-{{ lv }}"><b class="lv-text" style="font-size:20px;font-weight:500">{{ avg|num }}</b> moyenne générale</span>
+    <span>Classe {{ class_avg|num }}</span>
+    <span><span class="legend-mark"></span>Objectif {{ target|num }}</span>
   </div>
-  <div class="legend"><span><b class="lv-{{ lv }} lv-text" style="font-size:20px">{{ avg|num }}</b> moyenne générale</span><span>Classe {{ class_avg|num }}</span><span>Objectif {{ target|num }}</span></div>
 </div>
 
 <section class="card">
   <div class="card-head">
     <h2>Évolution</h2>
-    <select id="chart-mode" style="width:auto">
+    <select id="chart-mode" style="width:auto" aria-label="Données du graphique">
       <option value="">Moyenne générale</option>
-      <option value="__points">Toutes les notes (nuage)</option>
+      <option value="__points">Toutes les notes</option>
       {% for sname in subjects %}<option value="{{ sname }}">{{ sname|subject }}</option>{% endfor %}
     </select>
   </div>
-  <div class="chart-box"><canvas id="evo-chart"></canvas></div>
+  <div class="chart-box"><canvas id="evo-chart" role="img" aria-label="Évolution de la moyenne"></canvas></div>
 </section>
 
-<div class="section-title"><h2>Toutes les notes <span class="muted small">({{ grades|length }})</span></h2><span class="muted small">Fais défiler →</span></div>
+<div class="section-title"><h2>Toutes les notes</h2><span class="meta">{{ grades|length }} · défiler horizontalement</span></div>
 {% if grades %}
 <div class="grade-scroller">
   {% for g in grades %}
   {% set glv = level(g.value20, target) %}
-  <button class="grade-card lv-{{ glv }}" style="--subj: {{ g.color }}" data-subject-detail="{{ g.subject }}" data-period="{{ period }}" data-grade="{{ g.id }}">
-    <span class="gc-subject">{{ g.subject|subject }}</span>
+  <button class="grade-card lv-{{ glv }}" data-subject-detail="{{ g.subject }}" data-period="{{ period }}" data-grade="{{ g.id }}">
+    <span class="gc-subject"><span class="dot" style="background:{{ g.color }}"></span><span>{{ g.subject|subject }}</span></span>
     <span class="gc-value">{{ g.raw if g.value is none else g.value|num }}<small>/{{ g.out_of|num }}</small></span>
     <span class="gc-title">{{ g.comment or 'Évaluation' }}</span>
-    <span class="gc-meta"><span>Coef {{ g.coef|num }}</span><span>· Classe {{ g.class_avg|num }}</span></span>
-    <span class="gc-meta"><span>{{ g.date|frdate(False) }}</span>{% if g.value20 is not none %}<span>· {{ g.value20|num }}/20</span>{% endif %}</span>
+    <span class="meta">coef {{ g.coef|num }} · classe {{ g.class_avg|num }}</span>
+    <span class="meta">{{ g.date|frdate(False) }}{% if g.value20 is not none and g.out_of != 20 %} · {{ g.value20|num }}/20{% endif %}</span>
   </button>
   {% endfor %}
 </div>
 {% else %}<div class="card empty">Aucune note sur cette période.</div>{% endif %}
 
 <div class="section-title"><h2>Par matière</h2>
-  <div class="legend"><span><i style="background:var(--accent)"></i>Ma moyenne</span><span><i style="background:#9aa1b2"></i>Classe</span><span><i style="background:#d5d9e4;border-radius:2px"></i>Min → max</span><span>│ Objectif</span></div>
+  <div class="legend">
+    <span><i style="background:var(--text-2)"></i>Ma moyenne</span>
+    <span><i style="background:#a3a3a3"></i>Classe</span>
+    <span><i style="background:rgba(23,23,23,.16);border-radius:2px;width:16px;height:4px"></i>Min à max</span>
+    <span><span class="legend-mark"></span>Objectif</span>
+  </div>
 </div>
-<section class="card">
+<section class="card" style="padding:8px">
   {% for r in rows %}
   {% set rlv = level(r.student, target) %}
   {% set lo = r.min if r.min is not none else 0 %}{% set hi = r.max if r.max is not none else 20 %}
-  <div class="subject-row lv-{{ rlv }}" data-subject-detail="{{ r.subject }}" data-period="{{ period }}">
+  <div class="subject-row lv-{{ rlv }}" data-subject-detail="{{ r.subject }}" data-period="{{ period }}" tabindex="0" role="button" aria-label="Détail {{ r.label }}">
     <div class="sr-name"><span class="dot" style="background:{{ r.color }}"></span><span>{{ r.label }}</span></div>
     <div class="sr-avg">{{ r.student|num }}</div>
     <div class="range-wrap">
       <div class="range">
         <div class="range-track"></div>
         {% if r.min is not none and r.max is not none %}<div class="range-span" style="left:{{ lo / 20 * 100 }}%;width:{{ (hi - lo) / 20 * 100 }}%"></div>{% endif %}
-        <div class="range-target" style="left:{{ target / 20 * 100 }}%"></div>
-        {% if r.class_avg is not none %}<div class="range-mark cls" style="left:{{ r.class_avg / 20 * 100 }}%" title="Classe {{ r.class_avg|num }}"></div>{% endif %}
-        {% if r.student is not none %}<div class="range-mark me" style="left:{{ r.student / 20 * 100 }}%" title="Moi {{ r.student|num }}"></div>{% endif %}
+        <div class="mark" style="left:{{ target / 20 * 100 }}%"></div>
+        {% if r.class_avg is not none %}<div class="range-dot cls" style="left:{{ r.class_avg / 20 * 100 }}%" title="Classe {{ r.class_avg|num }}"></div>{% endif %}
+        {% if r.student is not none %}<div class="range-dot me" style="left:{{ r.student / 20 * 100 }}%" title="Ma moyenne {{ r.student|num }}"></div>{% endif %}
       </div>
-      <div class="range-labels"><span>0</span><span>classe {{ r.class_avg|num }}{% if r.min is not none %} · min {{ r.min|num }} · max {{ r.max|num }}{% endif %}</span><span>20</span></div>
+      <div class="range-labels meta"><span>0</span><span>classe {{ r.class_avg|num }}{% if r.min is not none %} · {{ r.min|num }} à {{ r.max|num }}{% endif %}</span><span>20</span></div>
     </div>
     <div class="sr-last">
-      {% if r.last %}Dernier contrôle : <b class="lv-{{ level(r.last.value20, target) }} lv-text">{{ r.last.raw }}</b>/{{ r.last.out_of|num }} · coef {{ r.last.coef|num }}<br><span class="tiny">{{ r.last.date|frdate }} · {{ r.count }} note{{ 's' if r.count > 1 }}</span>
+      {% if r.last %}Dernier : <b class="lv-{{ level(r.last.value20, target) }} lv-text">{{ r.last.raw }}</b>/{{ r.last.out_of|num }} · coef {{ r.last.coef|num }}<br><span class="meta">{{ r.last.date|frdate(False) }} · {{ r.count }} note{{ 's' if r.count > 1 }}</span>
       {% else %}Pas de note{% endif %}
     </div>
   </div>
   {% else %}<div class="empty">Aucune moyenne disponible.</div>{% endfor %}
 </section>
-<script type="application/json" id="evo-data">{{ {'evolution': evolution, 'period': period, 'target': target}|tojson }}</script>
+<script type="application/json" id="evo-data">{{ {'evolution': evolution, 'period': period, 'target': target, 'colors': rows|map(attribute='color')|list, 'subjects': rows|map(attribute='subject')|list}|tojson }}</script>
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
 <script>
 (() => {
   const cfg = JSON.parse(document.getElementById('evo-data').textContent);
+  const colorOf = Object.fromEntries(cfg.subjects.map((s, i) => [s, cfg.colors[i]]));
   const canvas = document.getElementById('evo-chart');
   let chart = PN.makeLineChart(canvas, cfg.evolution, cfg.target);
   document.getElementById('chart-mode').addEventListener('change', async (e) => {
@@ -80,13 +91,13 @@
     if (v === '__points') {
       const pts = cfg.evolution.points.filter((p) => p.value !== null);
       const subjects = [...new Set(pts.map((p) => p.subject))];
-      const palette = ['#4f6bed', '#e4572e', '#c9a227', '#17a398', '#f08a4b', '#8e5cd9', '#3fa34d', '#d64f8c', '#2d9cdb', '#7f8c8d', '#1c1f2a', '#b35c00'];
       chart = new Chart(canvas, {
         type: 'scatter',
-        data: { datasets: subjects.map((s, i) => ({ label: s, data: pts.filter((p) => p.subject === s).map((p) => ({ x: new Date(p.date).getTime(), y: p.value })), backgroundColor: palette[i % palette.length], pointRadius: 5 })) },
-        options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+        data: { datasets: subjects.map((s) => ({ label: PN.subject(s), data: pts.filter((p) => p.subject === s).map((p) => ({ x: new Date(p.date).getTime(), y: p.value })), backgroundColor: colorOf[s] || '#a3a3a3', pointRadius: 4, pointHoverRadius: 6 })) },
+        options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, boxHeight: 8, font: PN.chartFont } },
           tooltip: { callbacks: { label: (c) => `${c.dataset.label} : ${PN.num(c.parsed.y)}/20 (${PN.date(new Date(c.parsed.x).toISOString(), false)})` } } },
-          scales: { x: { ticks: { callback: (v) => PN.date(new Date(v).toISOString(), false) } }, y: { min: 0, max: 20 } } },
+          scales: { x: { grid: { display: false }, ticks: { font: PN.chartFont, callback: (val) => PN.date(new Date(val).toISOString(), false) } }, y: { min: 0, max: 20, grid: { color: 'rgba(23,23,23,.06)' }, ticks: { font: PN.chartFont } } } },
+        plugins: [PN.targetLine(cfg.target)],
       });
       return;
     }

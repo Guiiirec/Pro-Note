@@ -37,7 +37,7 @@ sudo ./deploy/install.sh
 
 Le script installe l'app dans `/opt/pronote-plus`, génère `SECRET_KEY` et `ENCRYPTION_KEY`, crée le service systemd (Gunicorn) et la config Nginx. Ensuite :
 
-1. Édite `/opt/pronote-plus/.env` : `GEMINI_API_KEY`, `INVITE_CODE` (conseillé pour limiter l'inscription à tes 16 élèves), `SESSION_COOKIE_SECURE=1`.
+1. Édite `/opt/pronote-plus/.env` : `INVITE_CODE` (conseillé pour limiter l'inscription à tes 16 élèves), `GEMINI_API_KEY` (secours si le modèle local ne répond pas), `SESSION_COOKIE_SECURE=1`.
 2. Mets ton domaine dans `/etc/nginx/sites-available/pronote-plus`, puis `nginx -t && systemctl reload nginx && certbot --nginx -d ton-domaine`.
 3. `systemctl restart pronote-plus`.
 
@@ -52,19 +52,24 @@ Le script installe l'app dans `/opt/pronote-plus`, génère `SECRET_KEY` et `ENC
 
 `AI_DAILY_LIMIT` limite le nombre de générations par élève et par jour.
 
-### Brancher ton modèle (fichier GGUF) avec Ollama
+### Modèle pré-installé : Qwen3.8-Flash-Next
 
-```bash
-curl -fsSL https://ollama.com/install.sh | sh
-sudo mkdir -p /opt/models && sudo cp ton-modele.gguf /opt/models/model.gguf
-ollama create qwen-local -f deploy/Modelfile
-ollama run qwen-local "Bonjour"     # test
-```
+`deploy/install.sh` lance `deploy/setup-model.sh`, qui :
+1. vérifie la RAM et ajoute 8 Go de swap s'il n'y en a pas ;
+2. installe Ollama, limité à un modèle et une requête à la fois ;
+3. télécharge `Qwen/Qwen3.8-Flash-Next` depuis Hugging Face en GGUF `Q4_K_M` (`ollama pull hf.co/…`). S'il n'existe pas de GGUF publié, il télécharge les poids d'origine et les convertit avec llama.cpp (30 à 60 min) ;
+4. crée le modèle Ollama `qwen-local` (contexte 8192) et règle `.env` (`AI_PROVIDER=auto`, `LOCAL_LLM_MODEL=qwen-local`) ;
+5. teste une génération.
 
-Puis dans `.env` : `LOCAL_LLM_URL=http://127.0.0.1:11434/v1` et `LOCAL_LLM_MODEL=qwen-local`.
-Tout serveur compatible OpenAI marche aussi (ex. `llama-server -m model.gguf --port 8080` → `LOCAL_LLM_URL=http://127.0.0.1:8080/v1`).
+Options : `SKIP_MODEL=1 bash deploy/install.sh` pour sauter cette étape ; `MODEL_REPO=… MODEL_QUANT=Q5_K_M sudo bash deploy/setup-model.sh` pour un autre modèle ou une autre quantification ; `HF_TOKEN=…` si le dépôt demande une connexion.
+
+Tout serveur compatible OpenAI marche aussi (ex. `llama-server -m model.gguf --port 8080` → `LOCAL_LLM_URL=http://127.0.0.1:8080/v1`). Pour importer un fichier GGUF à la main : `ollama create qwen-local -f deploy/Modelfile`.
 
 **Avec 16 Go de RAM** : garde une version quantifiée Q4_K_M dont le fichier fait moins de ~9 Go (modèles jusqu'à ~14 milliards de paramètres), pour laisser de la place au système et à l'app. Sans GPU, compte 20 s à 1 min par génération. Les demandes passent une par une (file d'attente intégrée). Les balises `<think>` des modèles Qwen3 sont ignorées automatiquement.
+
+## Design
+
+Interface claire et sobre : surfaces graphite, une seule couleur d'accent (encre bleue par défaut), polices IBM Plex Sans et Plex Mono (auto-hébergées, licence OFL), icônes lucide. Les couleurs vert, ambre, orange et rouge sont réservées à la comparaison avec l'objectif. Le « trait d'objectif », une fine barre verticale, revient sur chaque jauge, plage de notes et graphique. Règles inspirées de [unslop](https://github.com/heydamir/unslop) (CC BY 4.0) et de la liste d'accessibilité de ui-ux-pro-max (zones tactiles de 44 px, focus visible, `prefers-reduced-motion`).
 
 ## Sécurité & données personnelles
 

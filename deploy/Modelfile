@@ -1,3 +1,4 @@
+# Utilisé seulement pour un import manuel ; deploy/setup-model.sh génère le sien.
 # Import d'un modèle GGUF dans Ollama :
 #   ollama create qwen-local -f deploy/Modelfile
 # Remplace le chemin par celui de ton fichier .gguf

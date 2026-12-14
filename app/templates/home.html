@@ -1,19 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Accueil{% endblock %}
-{% block heading %}Bonjour {{ current_user.display_name }} 👋{% endblock %}
-{% block subheading %}<p class="muted small" style="margin:4px 0 0">{{ today_iso()|frdate }} · {{ data.student.class }}{% if data.student.establishment %} · {{ data.student.establishment }}{% endif %}</p>{% endblock %}
+{% block heading %}{{ today_iso()|frdate }}{% endblock %}
+{% block subheading %}<p class="sub">{{ current_user.display_name }} · {{ data.student.class }}{% if data.student.establishment %} · {{ data.student.establishment }}{% endif %} · {{ period }}</p>{% endblock %}
 {% block actions %}
-<button class="icon-btn" id="customize-btn" title="Personnaliser l'accueil">{% include 'partials/icon_sliders.svg' %}</button>
+<button class="icon-btn" id="customize-btn" title="Personnaliser l'accueil" aria-label="Personnaliser l'accueil">{{ icon('sliders') }}</button>
 {% endblock %}
 
 {% macro grade_card(g, target) -%}
 {% set lv = level(g.value20, target) %}
-<button class="grade-card lv-{{ lv }}" style="--subj: {{ g.color or '#8aa0b8' }}" data-subject-detail="{{ g.subject }}" data-period="{{ g.period }}" data-grade="{{ g.id }}">
-  <span class="gc-subject">{{ g.subject|subject }}</span>
+<button class="grade-card lv-{{ lv }}" data-subject-detail="{{ g.subject }}" data-period="{{ g.period }}" data-grade="{{ g.id }}">
+  <span class="gc-subject"><span class="dot" style="background:{{ g.color or '#a3a3a3' }}"></span><span>{{ g.subject|subject }}</span></span>
   <span class="gc-value">{{ g.raw if g.value is none else g.value|num }}<small>/{{ g.out_of|num }}</small></span>
   <span class="gc-title">{{ g.comment or 'Évaluation' }}</span>
-  <span class="gc-meta"><span>Coef {{ g.coef|num }}</span><span>· Classe {{ g.class_avg|num }}</span></span>
-  <span class="gc-meta"><span>{{ g.date|frdate(False) }}</span></span>
+  <span class="meta">coef {{ g.coef|num }} · classe {{ g.class_avg|num }}</span>
+  <span class="meta">{{ g.date|frdate(False) }}</span>
 </button>
 {%- endmacro %}
 
@@ -22,26 +22,29 @@
 <div class="home-grid" id="home-grid">
 {% for w in s.widgets %}
   {% if w == 'average' %}
-  <section class="card avg-card w-average lv-{{ lv }}{% if s.glow %} glow{% endif %}">
-    <div class="card-head"><h2>Moyenne générale</h2><span class="pill">{{ period }}</span></div>
+  <section class="card avg-card w-average lv-{{ lv }}{% if s.glow %} lit{% endif %}">
+    <div class="card-head"><h2>Moyenne générale</h2><span class="meta">{{ period }}</span></div>
     <div class="avg-row">
-      <div class="avg-value">{{ avg|num }}<small>/20</small></div>
-      <div class="small" style="text-align:right">
-        {% if avg is not none %}
-          {% if avg >= target %}<b class="lv-text">🎯 Objectif atteint</b>
-          {% else %}<b class="lv-text">Encore {{ (target - avg)|num }} pt{{ 's' if target - avg >= 2 }}</b>{% endif %}
-          <br><span class="muted">Objectif {{ target|num }} · Classe {{ class_avg|num }}</span>
-        {% endif %}
+      <div class="avg-figure">{{ avg|num }}<small>/20</small></div>
+      {% if avg is not none %}
+      <div class="avg-status">
+        {% if avg >= target %}<b>Objectif atteint</b>
+        {% else %}<b>{{ (target - avg)|num }} pt{{ 's' if target - avg >= 2 }} sous l'objectif</b>{% endif %}
+        <span class="text-2">Objectif {{ target|num }}</span>
       </div>
+      {% endif %}
     </div>
     <div>
-      <div class="gauge">
+      <div class="gauge" role="img" aria-label="Moyenne {{ avg|num }} sur 20, objectif {{ target|num }}, classe {{ class_avg|num }}">
         <div class="gauge-fill" style="width: {{ ((avg or 0) / 20 * 100)|round(1) }}%"></div>
-        <div class="gauge-target" style="left: {{ (target / 20 * 100)|round(1) }}%" title="Objectif"></div>
-        {% if class_avg is not none %}<div class="gauge-class" style="left: {{ (class_avg / 20 * 100)|round(1) }}%" title="Moyenne de classe"></div>{% endif %}
+        {% if class_avg is not none %}<div class="gauge-class" style="left: {{ (class_avg / 20 * 100)|round(1) }}%"></div>{% endif %}
+        <div class="mark" style="left: {{ (target / 20 * 100)|round(1) }}%"></div>
       </div>
-      <div class="gauge-legend"><span>▮ Objectif {{ target|num }}</span><span>○ Classe {{ class_avg|num }}</span>
-        {% if week.delta is not none and week.delta != 0 %}<span class="{{ 'delta-up' if week.delta > 0 else 'delta-down' }}">{{ '▲' if week.delta > 0 else '▼' }} {{ week.delta|abs|num }} cette semaine</span>{% endif %}</div>
+      <div class="gauge-legend small text-2">
+        <span><span class="legend-mark"></span>Objectif {{ target|num }}</span>
+        <span><span class="legend-ring"></span>Classe {{ class_avg|num }}</span>
+        {% if week.delta is not none and week.delta != 0 %}<span class="{{ 'delta-up' if week.delta > 0 else 'delta-down' }}">{{ '+' if week.delta > 0 else '−' }}{{ week.delta|abs|num }} depuis lundi</span>{% endif %}
+      </div>
     </div>
   </section>
 
@@ -49,26 +52,26 @@
   <section class="card w-shortcuts">
     <div class="card-head"><h2>Accès rapide</h2></div>
     <div class="shortcuts">
-      <a class="shortcut" href="{{ url_for('main.school_life') }}">{% include 'partials/icon_school.svg' %}Vie scolaire
+      <a class="shortcut" href="{{ url_for('main.school_life') }}">{{ icon('school') }}Vie scolaire
         <small>{{ data.absences|length }} absence{{ 's' if data.absences|length > 1 }} · {{ data.delays|length }} retard{{ 's' if data.delays|length > 1 }}</small>
-        {% if unread %}<span class="badge">{{ unread }}</span>{% endif %}</a>
-      <a class="shortcut" href="{{ url_for('revision.index') }}">{% include 'partials/icon_brain.svg' %}Révision
-        <small>{% if tests %}{{ tests|length }} contrôle{{ 's' if tests|length > 1 }} à venir{% else %}Flashcards · Quiz{% endif %}</small></a>
-      <a class="shortcut" href="{{ url_for('main.planning') }}">{% include 'partials/icon_calendar.svg' %}Planning
+        {% if unread %}<span class="count" title="{{ unread }} information{{ 's' if unread > 1 }} non lue{{ 's' if unread > 1 }}" aria-label="{{ unread }} non lue{{ 's' if unread > 1 }}">{{ unread }}</span>{% endif %}</a>
+      <a class="shortcut" href="{{ url_for('revision.index') }}">{{ icon('layers') }}Révision
+        <small>{% if tests %}{{ tests|length }} contrôle{{ 's' if tests|length > 1 }} à venir{% else %}Fiches, quiz, planning{% endif %}</small></a>
+      <a class="shortcut" href="{{ url_for('main.planning') }}">{{ icon('calendar') }}Planning
         <small>Emploi du temps</small></a>
     </div>
   </section>
 
   {% elif w == 'today' %}
   <section class="card w-today" id="today-widget">
-    <div class="card-head"><h2>Programme · <span id="today-label">{{ today.label }}</span></h2><a href="{{ url_for('main.planning') }}">Semaine →</a></div>
+    <div class="card-head"><h2>Programme · <span id="today-label">{{ today.label }}</span></h2><a href="{{ url_for('main.planning') }}">Semaine {{ icon('arrow-right', 'ico-sm') }}</a></div>
     <div class="timeline" id="today-list"></div>
     <script type="application/json" id="today-data">{{ today|tojson }}</script>
   </section>
 
   {% elif w == 'grades' %}
   <section class="card w-grades">
-    <div class="card-head"><h2>Dernières notes</h2><a href="{{ url_for('main.notes') }}">Toutes les notes →</a></div>
+    <div class="card-head"><h2>Dernières notes</h2><a href="{{ url_for('main.notes') }}">Toutes les notes {{ icon('arrow-right', 'ico-sm') }}</a></div>
     {% if grades %}
     <div class="grade-scroller">
       {% for g in grades %}{{ grade_card(g, target) }}{% endfor %}
@@ -78,109 +81,107 @@
 
   {% elif w == 'homework' %}
   <section class="card w-homework">
-    <div class="card-head"><h2>Travail à faire</h2><a href="{{ url_for('main.homework') }}">Tous les devoirs →</a></div>
+    <div class="card-head"><h2>Travail à faire</h2><a href="{{ url_for('main.homework') }}">Tous les devoirs {{ icon('arrow-right', 'ico-sm') }}</a></div>
     {% for h in homework[:8] %}
-    <div class="hw-item{% if h.done %} done{% endif %}" data-hw="{{ h.id }}">
-      <button class="hw-check{% if h.done %} on{% endif %}" data-id="{{ h.id }}" aria-label="Marquer comme fait"></button>
-      <div class="hw-body">
-        <div class="hw-top"><span class="dot" style="background:{{ h.color }}"></span><b>{{ h.label }}</b>
-          <span class="pill">{{ h.date|frdate }}</span>{% if h.is_test %}<span class="pill pill-test">Contrôle</span>{% endif %}</div>
-        <div class="hw-desc">{{ h.description|truncate(180) }}</div>
-      </div>
-    </div>
-    {% else %}<div class="empty">Rien à faire dans les {{ s.homework_days }} prochains jours 🎉</div>{% endfor %}
+      {% set show_subject, show_date, short = true, true, true %}
+      {% include 'partials/hw_item.html' %}
+    {% else %}<div class="empty">Rien à faire dans les {{ s.homework_days }} prochains jours.</div>{% endfor %}
   </section>
 
   {% elif w == 'holidays' %}
-  <section class="card w-holidays holiday">
+  <section class="card w-holidays">
     <div class="card-head"><h2>Prochaines vacances</h2></div>
     {% if holidays %}
       {% if holidays.current %}
-        <div class="holiday-count">🏖️</div>
-        <b>{{ holidays.name }}</b>
-        <span class="muted small">En cours · reprise dans {{ holidays.back_in }} jour{{ 's' if holidays.back_in > 1 }} ({{ holidays.end_label }})</span>
+        <div class="holiday-figure">{{ holidays.back_in }}<small>jour{{ 's' if holidays.back_in > 1 }} avant la reprise</small></div>
+        <p style="margin-top:12px"><b style="font-weight:500">{{ holidays.name }}</b></p>
+        <p class="small text-2">En cours, reprise le {{ holidays.end_label }}</p>
       {% else %}
-        <div class="holiday-count">{{ holidays.days }}<small> jour{{ 's' if holidays.days > 1 }}</small></div>
-        <b>{{ holidays.name }}</b>
-        <span class="muted small">Du {{ holidays.start_label }} au {{ holidays.end_label }}</span>
+        <div class="holiday-figure">{{ holidays.days }}<small>jour{{ 's' if holidays.days > 1 }}</small></div>
+        <p style="margin-top:12px"><b style="font-weight:500">{{ holidays.name }}</b></p>
+        <p class="small text-2">Du {{ holidays.start_label }} au {{ holidays.end_label }}</p>
       {% endif %}
     {% else %}<div class="empty">Calendrier indisponible</div>{% endif %}
   </section>
 
   {% elif w == 'memos' %}
+  {% set open_memos = memos|selectattr('done', 'equalto', false)|list|length %}
   <section class="card w-memos">
-    <div class="card-head"><h2>À retenir</h2><span class="muted small">{{ memos|selectattr('done', 'equalto', false)|list|length }} note(s)</span></div>
+    <div class="card-head"><h2>À retenir</h2><span class="meta">{{ open_memos }} en cours</span></div>
     <div class="memos" id="memos">
       {% for m in memos %}
-      <div class="memo {{ m.color }}{% if m.done %} done{% endif %}" data-memo="{{ m.id }}">
+      <div class="memo {{ 'grey' if m.color == 'purple' else m.color }}{% if m.done %} done{% endif %}" data-memo="{{ m.id }}">
         <div class="memo-text">{{ m.text }}</div>
-        {% if m.due %}<span class="tiny muted">📅 {{ m.due.isoformat()|frdate }}</span>{% endif %}
-        <div class="memo-actions"><button data-memo-done>{{ 'Rétablir' if m.done else '✓ Fait' }}</button><button data-memo-del>Supprimer</button></div>
+        {% if m.due %}<span class="meta">pour le {{ m.due.isoformat()|frdate(False) }}</span>{% endif %}
+        <div class="memo-actions">
+          <button data-memo-done>{{ icon('refresh' if m.done else 'check') }}{{ 'Rétablir' if m.done else 'Fait' }}</button>
+          <button data-memo-del aria-label="Supprimer">{{ icon('trash') }}</button>
+        </div>
       </div>
       {% endfor %}
     </div>
     <form class="memo-form" id="memo-form">
-      <input type="text" name="text" placeholder="Ex. : rapporter l'autorisation de sortie…" maxlength="500" required>
-      <input type="date" name="due" title="Échéance (optionnel)">
-      <div class="color-pick">
-        {% for c, hex in [('yellow','#ffe58a'),('blue','#a9cbff'),('green','#9fe0b4'),('pink','#f7b3cd'),('purple','#cdb5f7')] %}
-        <label><input type="radio" name="color" value="{{ c }}"{% if loop.first %} checked{% endif %}><span style="background:{{ hex }}"></span></label>
+      <input type="text" name="text" placeholder="Ex. : rapporter l'autorisation de sortie" maxlength="500" required aria-label="Nouvelle note">
+      <input type="date" name="due" title="Échéance (facultatif)" aria-label="Échéance">
+      <div class="swatches" role="radiogroup" aria-label="Couleur">
+        {% for c, hex, name in [('yellow','#fdf8e4','Jaune'),('blue','#eef2fb','Bleu'),('green','#eef7f0','Vert'),('pink','#fbeff3','Rose'),('grey','#f4f4f5','Gris')] %}
+        <label title="{{ name }}"><input type="radio" name="color" value="{{ c }}"{% if loop.first %} checked{% endif %} aria-label="{{ name }}"><span style="background:{{ hex }}"></span></label>
         {% endfor %}
       </div>
-      <button class="btn btn-sm">Ajouter</button>
+      <button class="btn btn-sm">{{ icon('plus', 'ico-sm') }}Ajouter</button>
     </form>
   </section>
 
   {% elif w == 'week' %}
-  <section class="card w-week lv-{{ week.level }}">
-    <div class="card-head"><h2>Bilan de la semaine</h2><span class="muted small">depuis lundi</span></div>
-    <div class="week-stats">
-      <div class="stat"><b class="lv-text">{{ week.week_avg|num }}</b><span>Moyenne des notes</span></div>
-      <div class="stat"><b>{{ week.week_class|num }}</b><span>Moyenne de la classe</span></div>
-      <div class="stat"><b class="{{ 'delta-up' if (week.delta or 0) > 0 else 'delta-down' if (week.delta or 0) < 0 }}">{% if week.delta is none %}–{% else %}{{ '+' if week.delta > 0 }}{{ week.delta|num }}{% endif %}</b><span>Évolution moyenne générale</span></div>
-      <div class="stat"><b>{{ week.above_class }}/{{ week.graded }}</b><span>Notes ≥ moyenne de classe</span></div>
-      <div class="stat"><b>{{ week.absences }} · {{ week.delays }} · {{ week.cancelled }}</b><span>Absences · retards · cours annulés</span></div>
+  <section class="card w-week">
+    <div class="card-head"><h2>Bilan de la semaine</h2><span class="meta">depuis lundi</span></div>
+    <div class="stats">
+      <div class="stat lv-{{ week.level }}"><span class="label">Moyenne des notes</span><b class="lv-text">{{ week.week_avg|num }}</b><span class="meta">classe {{ week.week_class|num }}</span></div>
+      <div class="stat"><span class="label">Moyenne générale</span><b class="{{ 'delta-up' if (week.delta or 0) > 0 else 'delta-down' if (week.delta or 0) < 0 }}">{% if week.delta is none %}–{% else %}{{ '+' if week.delta > 0 else '−' if week.delta < 0 }}{{ week.delta|abs|num }}{% endif %}</b><span class="meta">évolution depuis lundi</span></div>
+      <div class="stat"><span class="label">Au-dessus de la classe</span><b>{{ week.above_class }}<small class="muted" style="font-size:16px">/{{ week.graded }}</small></b><span class="meta">notes de la semaine</span></div>
+      <div class="stat"><span class="label">Assiduité</span><b>{{ week.absences + week.delays }}</b><span class="meta">{{ week.absences }} abs. · {{ week.delays }} ret. · {{ week.cancelled }} annulé{{ 's' if week.cancelled > 1 }}</span></div>
     </div>
     {% if week.grades %}
     <div class="week-grades">
       {% for g in week.grades %}
-      <span class="week-grade lv-{{ level(g.value20, target) }}" data-subject-detail="{{ g.subject }}" data-period="{{ g.period }}" data-grade="{{ g.id }}" style="cursor:pointer">
-        <b>{{ g.label }}</b> <b class="lv-text">{{ g.raw }}</b>/{{ g.out_of|num }}
-        {% if g.class_avg is not none %}<span class="{{ 'delta-up' if g.value is not none and g.value >= g.class_avg else 'delta-down' }} tiny">{{ '▲' if g.value is not none and g.value >= g.class_avg else '▼' }} classe {{ g.class_avg|num }}</span>{% endif %}
-      </span>
+      <button class="week-grade lv-{{ level(g.value20, target) }}" data-subject-detail="{{ g.subject }}" data-period="{{ g.period }}" data-grade="{{ g.id }}">
+        <span>{{ g.label }}</span> <b class="lv-text">{{ g.raw }}</b><span class="muted">/{{ g.out_of|num }}</span>
+        {% if g.class_avg is not none %}<span class="meta">classe {{ g.class_avg|num }}</span>{% endif %}
+      </button>
       {% endfor %}
     </div>
-    {% else %}<div class="empty">Pas encore de nouvelle note cette semaine.</div>{% endif %}
+    {% else %}<div class="empty">Pas encore de note cette semaine.</div>{% endif %}
   </section>
   {% endif %}
 {% endfor %}
 </div>
-{% if not s.widgets %}<div class="card empty">Ton accueil est vide : clique sur ⚙ pour choisir des widgets.</div>{% endif %}
+{% if not s.widgets %}<div class="card empty">L'accueil est vide. Le bouton Personnaliser, en haut à droite, permet de choisir les blocs affichés.</div>{% endif %}
 
 <template id="customize-tpl">
   <h2>Personnaliser l'accueil</h2>
-  <p class="muted small">Glisse pour réordonner, coche pour afficher.</p>
-  <div id="widget-list">
+  <p class="small text-2" style="margin-top:4px">Glisser pour réordonner, cocher pour afficher.</p>
+  <div id="widget-list" style="margin-top:16px">
     {% for key in s.widgets + (widgets.keys()|reject('in', s.widgets)|list) %}
     <div class="sortable-item" draggable="true" data-key="{{ key }}">
-      <span class="handle">⋮⋮</span>
+      <span class="handle">{{ icon('grip') }}</span>
       <label><input type="checkbox" {% if key in s.widgets %}checked{% endif %}> {{ widgets[key] }}</label>
+      <button type="button" class="icon-btn" data-up aria-label="Monter">{{ icon('up', 'ico-sm') }}</button>
     </div>
     {% endfor %}
   </div>
   <div class="form-row">
-    <div><label>Notes affichées</label><input type="number" id="c-grades" min="2" max="20" value="{{ s.grades_count }}"></div>
-    <div><label>Devoirs sur (jours)</label><input type="number" id="c-days" min="1" max="30" value="{{ s.homework_days }}"></div>
+    <div><label for="c-grades">Notes affichées</label><input type="number" id="c-grades" min="2" max="20" value="{{ s.grades_count }}" inputmode="numeric"></div>
+    <div><label for="c-days">Devoirs sur (jours)</label><input type="number" id="c-days" min="1" max="30" value="{{ s.homework_days }}" inputmode="numeric"></div>
   </div>
-  <label class="check"><input type="checkbox" id="c-glow" {% if s.glow %}checked{% endif %}> Halo lumineux autour de la moyenne</label>
-  <label class="check"><input type="checkbox" id="c-compact" {% if s.compact %}checked{% endif %}> Mode compact</label>
-  <label>Couleur principale</label>
-  <div class="color-pick" id="c-accent">
-    {% for hex in ['#4f6bed', '#1f9d63', '#e4572e', '#8e5cd9', '#d64f8c', '#17a398', '#1c1f2a'] %}
-    <label><input type="radio" name="accent" value="{{ hex }}" {% if s.accent == hex %}checked{% endif %}><span style="background:{{ hex }};width:28px;height:28px"></span></label>
+  <label class="check"><input type="checkbox" id="c-glow" {% if s.glow %}checked{% endif %}> Carte de la moyenne colorée selon l'objectif</label>
+  <label class="check"><input type="checkbox" id="c-compact" {% if s.compact %}checked{% endif %}> Affichage compact</label>
+  <label>Couleur d'accent</label>
+  <div class="swatches" id="c-accent" role="radiogroup" aria-label="Couleur d'accent">
+    {% for hex, name in accents.items() %}
+    <label title="{{ name }}"><input type="radio" name="accent" value="{{ hex }}" aria-label="{{ name }}" {% if s.accent == hex %}checked{% endif %}><span style="background:{{ hex }};width:28px;height:28px"></span></label>
     {% endfor %}
   </div>
-  <div style="display:flex;gap:10px;margin-top:20px"><button class="btn" id="c-save">Enregistrer</button><button class="btn btn-ghost" data-close>Annuler</button></div>
+  <div style="display:flex;gap:8px;margin-top:24px"><button class="btn" id="c-save">Enregistrer</button><button class="btn btn-ghost" data-close>Annuler</button></div>
 </template>
 {% endblock %}
 

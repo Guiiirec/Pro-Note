@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Devoirs{% endblock %}
 {% block heading %}Devoirs{% endblock %}
+{% block subheading %}<p class="sub">{{ by_day.values()|map("length")|sum }} à venir · {{ tests|length }} contrôle{{ "s" if tests|length > 1 }}</p>{% endblock %}
 {% block content %}
 <div class="toolbar">
-  <div class="tabs" id="hw-filter">
+  <div class="tabs" id="hw-filter" role="group" aria-label="Filtrer">
     <button class="active" data-f="all">Tout</button><button data-f="todo">À faire</button><button data-f="test">Contrôles</button>
   </div>
-  <div class="tabs" id="hw-sort">
+  <div class="tabs" id="hw-sort" role="group" aria-label="Regrouper">
     <button class="active" data-s="day">Par jour</button><button data-s="subject">Par matière</button>
   </div>
 </div>
@@ -16,10 +17,10 @@
     <section class="card" id="view-day">
       {% for day, items in by_day.items() %}
       <div class="day-group" data-group>
-        <div class="day-title">{{ day|frdate }}{% if day == today_iso() %}<span class="pill pill-soft">Aujourd'hui</span>{% endif %}</div>
+        <div class="day-title">{{ day|frdate }}{% if day == today_iso() %}<span class="tag tag-accent">Aujourd'hui</span>{% endif %}</div>
         {% for h in items %}{% with show_subject=true, show_date=false %}{% include 'partials/hw_item.html' %}{% endwith %}{% endfor %}
       </div>
-      {% else %}<div class="empty">Aucun devoir à venir 🎉</div>{% endfor %}
+      {% else %}<div class="empty">Aucun devoir à venir.</div>{% endfor %}
       <div class="empty" data-empty hidden>Rien dans cette catégorie.</div>
     </section>
     <section class="card" id="view-subject" hidden>
@@ -28,24 +29,24 @@
         <div class="day-title"><span class="dot" style="background:{{ items[0].color }}"></span>{{ subj }}</div>
         {% for h in items %}{% with show_subject=false, show_date=true %}{% include 'partials/hw_item.html' %}{% endwith %}{% endfor %}
       </div>
-      {% else %}<div class="empty">Aucun devoir à venir 🎉</div>{% endfor %}
+      {% else %}<div class="empty">Aucun devoir à venir.</div>{% endfor %}
       <div class="empty" data-empty hidden>Rien dans cette catégorie.</div>
     </section>
 
-    <div class="section-title"><h2>Récap des séances</h2><span class="muted small">3 dernières semaines</span></div>
+    <div class="section-title"><h2>Récap des séances</h2><span class="meta">3 dernières semaines</span></div>
     <section class="card">
       {% for l in recaps %}
-      <div class="recap" data-lesson="{{ l.id }}" style="cursor:pointer">
-        <div class="hw-top"><span class="dot" style="background:{{ l.color }}"></span><b>{{ l.label }}</b><span class="pill">{{ l.start|frdate }}</span>{% if l.content.category %}<span class="muted small">{{ l.content.category }}</span>{% endif %}</div>
-        <div style="margin-top:4px;font-weight:600">{{ l.content.title }}</div>
+      <div class="recap" data-lesson="{{ l.id }}" tabindex="0" role="button">
+        <div class="hw-top"><span class="dot" style="background:{{ l.color }}"></span><b>{{ l.label }}</b><span class="meta">{{ l.start|frdate }}</span>{% if l.content.category %}<span class="tag">{{ l.content.category }}</span>{% endif %}</div>
+        <div class="recap-title">{{ l.content.title }}</div>
         <div class="recap-desc">{{ l.content.description|truncate(300) }}</div>
       </div>
       {% else %}<div class="empty">Le cahier de textes est vide (ou désactivé par l'établissement).</div>{% endfor %}
     </section>
 
     {% if past %}
-    <details style="margin-top:22px"><summary class="muted" style="cursor:pointer">Devoirs passés ({{ past|length }})</summary>
-      <section class="card" style="margin-top:10px">
+    <details style="margin-top:24px"><summary class="text-2" style="cursor:pointer">Devoirs passés · {{ past|length }}</summary>
+      <section class="card" style="margin-top:12px">
         {% for h in past %}{% with show_subject=true, show_date=true %}{% include 'partials/hw_item.html' %}{% endwith %}{% endfor %}
       </section>
     </details>
@@ -57,11 +58,11 @@
       <div class="card-head"><h2>Contrôles à venir</h2></div>
       {% for t in tests %}
       <div class="test-item">
-        <div class="countdown">{{ t.days }}<small>{{ 'jour' if t.days <= 1 else 'jours' }}</small></div>
-        <div><b>{{ t.label }}</b><div class="small muted">{{ t.date|frdate }}</div><div class="small">{{ t.description|truncate(90) }}</div></div>
+        <div class="countdown"><b>{{ t.days }}</b><small>{{ 'jour' if t.days <= 1 else 'jours' }}</small></div>
+        <div style="min-width:0"><b style="font-weight:500">{{ t.label }}</b><div class="meta">{{ t.date|frdate }}</div><div class="small text-2">{{ t.description|truncate(90) }}</div></div>
       </div>
       {% else %}<div class="empty">Aucun contrôle détecté.</div>{% endfor %}
-      <p class="tiny muted" style="margin-top:10px">Détectés à partir des devoirs (« contrôle », « DS », « évaluation »…) et des cours marqués « devoir » dans Pronote.</p>
+      <p class="hint">Repérés dans les devoirs (contrôle, DS, évaluation) et les cours marqués devoir dans Pronote.</p>
     </section>
   </aside>
 </div>

@@ -128,7 +128,7 @@ def pronote_setup():
         if not ok:
             flash(f"Connexion enregistrée, mais la récupération des données a échoué : {err}", "error")
         else:
-            flash("Pronote est connecté !", "success")
+            flash("Pronote est connecté.", "success")
         return redirect(url_for("main.home"))
     return render_template("auth/pronote.html", ents=ps.ENT_CHOICES, form={})
 
